@@ -14,11 +14,11 @@ const Navbar = () => {
         {/* LEFT: LOGO & LINKS */}
         <div className="flex items-center gap-10 md:gap-16">
           <Link href="/" className="relative flex items-center overflow-hidden h-24 w-36 md:w-48">
-            {/* Scale adjusted to zoom in on the 'BrownSugar' text within your 4320x4320 square */}
-            <img 
-              src="/BS_assets/BS_LOGO.PNG" 
-              alt="Brownsugar" 
-              className="absolute inset-0 w-full h-full object-contain scale-[2.8] transition-transform duration-300 hover:scale-[3.0]" 
+            <img
+                src="/BS_assets/BS_LOGO.PNG"
+                alt="Brownsugar"
+                className="absolute inset-0 w-full h-full max-w-none object-contain scale-[2.8]"
+                style={{ height: "100%" }}
             />
           </Link>
 
