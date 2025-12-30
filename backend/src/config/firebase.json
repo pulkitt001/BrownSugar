@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "brownsugar-ecommerce",
+  "private_key_id": "660e179cc4e1824116d86b5e6f4be73d51518649",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC6qCRNVqQn1ni/\nYOKvK9PwsGvrU38/SwpVQ+DkzjfGYBoeUOEX8DbAucPiErKuxHl8DYV4vHG8IIOT\ntlsXHegtfMLlS+sMEgQ/tQzSGBlDtrIQy5SHCbOrUHaZMBB09QenORsjt6LY6044\nc4j0mm1k0oV0ctpQxdwu6a0aaPxCoUyE5XIkyZ69Rw9nDt42uh5jG0OtsZwZB6Vm\nvGb0oQmryc4gR7zmzSZ8wX5TTAbJQFoe7FdGQ8y9yQCBG5oe7Srr5QNZNsFOIu7q\nXS82z4j8zwK1zGI9ZVm0DTio+lDIMN2G2VApM98CpTCYDxEpMN9mnUFLdHnSRI5o\nTKFH2WkpAgMBAAECggEAQGIN/4UyozElvjF/j1eJR9y6pNXMrvrFyipbMOD2uRzd\n9XYFZlnrsOeCqwCzFHhdxQ3u63noqzD14aYFXoBo3QPLQAdDQIsYXxcmoHNCh6pF\nWmi2RyvwBtf+yJEdJBJ+vM4ET/ogGD114h/r7h80O5IoCUYyiqjs7VuZ42GyHZLo\nZNmH5RTaxLGVkz1qLctOdQVpyGGccnQvfJ6vpg1phgArBDOSm0L8G7+/2lkukGUb\nhqXekU/Bd5EFFDXUgAXfPmemIbcb3UPT2m4wYRXw95dQIEBgZayaTb63gmpkcq7B\nfKTnWMVoS9rYBmHGh4b0kmtJSiabtuXSesC67hC87wKBgQD6DJ4uZUAVnmj3Q9NL\nTHKb2upN5N7SnFxfy78akIp/3ThvE6dzB0aM5Jk4tCKIsK6LvsIb2EBkqz1vKnSb\nED4l7+3l0y5ks/NapE5ylnpsKajTW+k8HwR/IyARrN7s6UuodLIlSE7T53QvgQVu\n0Cyx0jkVO5y5c5hrZ8B/HtlAXwKBgQC/GVDu4qzGKPiIzCm9CmP/+6ov9LxsOj+Q\nRW9qBO/6F5H6GkV3gf/5QzlNmU6MQySKeFDnSn7WMhQyxOeeQuc4h/H3xMTGcEEK\nXsGW8LkEr5Yk2MTajGuUGCjncMZiCnhrqDBxSDOBcjVqpQ6Yaw/3RgmW3Zoc3TJr\npLgIDyCjdwKBgFpXQLdGgZbN+uKLMMXdwvKob0rhS9gQAhfiRxNT8ZYs2PzYvwEC\nOe0hknI4Mtnr68Q1kW/5+5njfHizgBmeDrYqL2t/lx1vHpc7EdS4pVZ63rIuXOAJ\n3NgKWsXIDWrPBzS/pLVvoHtS/llDZjEZKWy9pT4UoZUnPIRhodzLynZFAoGACwBt\nHWOlaL8hF9cRLBX2Dd2yPZKManqsACVPNb5VBoPm3ow2pZuxXetV2DbUQ9T1vJcS\nqU4roS8+5HFbmEvnveRttML6RSZfSDaOVJ9FN5TYQwTLyH0/EEaXzEM82JYbuq7z\nIwJyHKizlJEuFu5K/ARnNu1JGxJM/c983NHqIh8CgYEArVUQHnDXBKEYhNS3VT36\n7c8MbZoGBpCec40eBEdR7OXsbulqwonYqF/MhgumloW1mbkLCj+e4HwLY/HY4oO1\nV1I4vhypGYGBOO3EhgCMcvARpXMRU5SZj0ptuBpBMRPD/OQYPFENnvq5th2Jviyc\ndg1YiD5Md7yBeD+xDMo2wzc=\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk-fbsvc@brownsugar-ecommerce.iam.gserviceaccount.com",
+  "client_id": "105834160336163073061",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40brownsugar-ecommerce.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
