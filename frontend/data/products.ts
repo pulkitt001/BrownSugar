@@ -2,53 +2,64 @@
 
 export const products = [
   {
-    slug: "salicylic-cleanser",
-    name: "Salicylic Acid + LHA 2% Cleanser",
-    concern: "Acne, Breakouts & Oiliness",
-    price: "₹284",
-    image: "/products/BGFK_BACK_img.jpeg",
+    slug: "hydra-boost-facial",
+    name: "Hydra Boost Facial Kit",
+    concern: "Dryness & Dehydrated Skin",
+    price: "499",
+    images: [
+      "/products/HBF_img.jpeg",
+      "/products/HBF_Back_img.jpeg",
+      // "/products/7_Step_Facial_Video.mp4"
+      // "/products/BS_LOGO.PNG"
+    ],
   },
   {
-    slug: "spf-50",
-    name: "SPF 50 Sunscreen",
-    concern: "Sun protection, UV exposure",
-    price: "₹379",
-    image: "/products/HBF_img.jpeg",
+    slug: "korean-facial-kit",
+    name: "Korean Facial Kit",
+    concern: "Rough Patches & Dullness",
+    price: "549",
+    images: [
+      "/products/KFK_img.jpeg",
+      "/products/KFK_Back_img.jpeg",
+      // "/products/CSVC_img.jpeg",
+      // "/products/CSVC_Back_img.jpeg"
+    ],
   },
   {
-    slug: "salicylic-serum",
-    name: "Salicylic Acid 2% Face Serum",
-    concern: "Acne, Oily Skin, Blackheads",
-    price: "₹237",
-    image: "/products/HBF_BACK_img.jpeg",
+    slug: "citrus-surge-vitamin-c",
+    name: "Citrusn Surge Vitamin C",
+    concern: "Dryness & Dehydrated Skin",
+    price: "499",
+    images: [
+      "/products/CSVC_img.jpeg",
+      "/products/CSVC_Back_img.jpeg",
+      // "/products/Citrus_Surge_VItC video.mp4"
+      // "/products/BS_LOGO.PNG"
+    ],
   },
   {
-    slug: "vitamin-c",
-    name: "Vitamin C 10% Face Serum",
-    concern: "Dullness, Spots & Elasticity",
-    price: "₹284",
-    image: "/products/BPFK_img.jpeg",
-  }
-//   {
-//     slug: "niacinamide",
-//     name: "Niacinamide 10%",
-//     concern: "Oil control & pores",
-//     price: "₹299",
-//     image: "/products/niacinamide.png",
-//   },
-//   {
-//     slug: "hyaluronic",
-//     name: "Hyaluronic Acid",
-//     concern: "Hydration & barrier repair",
-//     price: "₹249",
-//     image: "/products/hyaluronic.png",
-//   },
-//   {
-//     slug: "retinol",
-//     name: "Retinol 0.3%",
-//     concern: "Fine lines & acne",
-//     price: "₹399",
-//     image: "/products/retinol.png",
-//   },
+    slug: "wedding-glow-therapy",
+    name: "Wedding Glow Therapy",
+    concern: "Dryness & Dehydrated Skin",
+    price: "499",
+    images: [
+      "/products/BGFK_img.jpeg",
+      "/products/BGFK_Back_img.jpeg",
+      // "/products/7_Step_Facial_Video.mp4", // You can even include video paths
+      // "/products/BS_LOGO.PNG"
+    ],
+  },
+  {
+    slug: "ceramide-essential-skin-repair-facial-kit",
+    name: "Ceramide Essential Skin Repair Facial Kit",
+    concern: "Dryness & Dehydrated Skin",
+    price: "499",
+    images: [
+      "/products/10SF_img.jpeg",
+      "/products/10SF_Back_img.jpeg",
+      // "/products/7_Step_Facial_Video.mp4", // You can even include video paths
+      // "/products/BS_LOGO.PNG"
+    ],
+  },
+  // Add other kits like Korean Facial and Skin Repair here... [cite: 49, 391]
 ];
-

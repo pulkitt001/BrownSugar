@@ -29,8 +29,8 @@ export default function HeroSlider() {
 
   return (
     <section
-      className={`relative w-full overflow-hidden transition-all duration-700 ${
-        scrolled ? "h-[55vh]" : "h-[50vh]"
+      className={`relative w-full overflow-hidden transition-all duration-700 bg-[#F3F3F3] ${
+        scrolled ? "h-[65vh]" : "h-[75vh]"
       }`}
     >
       {heroSlides.map((slide, index) => (
@@ -40,42 +40,40 @@ export default function HeroSlider() {
             index === current ? "opacity-100" : "opacity-0"
           }`}
         >
-          {/* Image */}
+          {/* FIX: Changed 'object-cover' to 'object-contain' to prevent cropping.
+            Added 'object-center' to keep the product/model focused.
+          */}
           <Image
-            src={slide.image}
-            alt={slide.title}
+            src="/BS_assets/hero_img.jpg"
+            alt="Brownsugar Skincare"
             fill
             priority={index === 0}
-            className="object-cover"
+            className="object-contain object-center p-4 md:p-8" 
           />
 
-          {/* Overlay */}
-          <div className="absolute inset-0 bg-black/20" />
-
-          {/* Text */}
-          <div className="absolute inset-0 flex items-center justify-center text-center">
-            <div className="max-w-xl px-6 text-white">
-              <h1 className="text-[28px] md:text-[34px] font-medium uppercase tracking-[0.18em]">
-                {slide.title}
-              </h1>
-              <p className="mt-6 text-[13px] uppercase tracking-[0.15em] opacity-80">
-                {slide.subtitle}
-              </p>
-            </div>
-          </div>
+          {/* Minimalist Text Overlay - Sourced from Catalogue */}
+          {/* <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 bg-black/5">
+             <span className="text-black text-[12px] font-bold uppercase tracking-[0.3em] mb-4">
+               Ever Dermatological Tested [cite: 3]
+             </span>
+             <h1 className="text-3xl md:text-5xl font-black text-black uppercase tracking-tighter mb-6">
+               Expertly Crafted [cite: 4] <br/> For Every Skin [cite: 4]
+             </h1>
+             <button className="border-2 border-black px-8 py-3 text-sm font-bold uppercase tracking-widest hover:bg-black hover:text-white transition-all">
+               Shop the Collection
+             </button>
+          </div> */}
         </div>
       ))}
 
       {/* Slider Dots */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex gap-3">
         {heroSlides.map((_, index) => (
           <button
             key={index}
             onClick={() => setCurrent(index)}
-            className={`h-2 rounded-full transition-all duration-300 ${
-              index === current
-                ? "w-4 bg-white"
-                : "w-2 bg-white/50"
+            className={`h-1 transition-all duration-500 bg-black ${
+              index === current ? "w-12" : "w-6 opacity-20"
             }`}
           />
         ))}
