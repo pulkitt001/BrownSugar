@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Brownsugar | Ever Dermatological Tested Skincare",
+  title: "Brownsugar",
   description: "Advanced skincare kits expertly crafted for Indian skin.",
 };
 

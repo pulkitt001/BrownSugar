@@ -27,15 +27,44 @@ export default function AboutUs() {
               Approved by Indian Dermatologists
             </div>
           </div>
-          <div className="md:w-1/2 w-full aspect-video bg-gray-900 flex items-center justify-center relative overflow-hidden group">
+          {/* <div className="md:w-1/2 w-full aspect-video bg-gray-900 flex items-center justify-center relative overflow-hidden group"> */}
             {/* Replace with your video/image asset: 7_Step_Facial_Video */}
-            <div className="absolute inset-0 bg-opacity-20 bg-black group-hover:bg-opacity-10 transition-all cursor-pointer flex items-center justify-center">
+            {/* <div className="absolute inset-0 bg-opacity-20 bg-black group-hover:bg-opacity-10 transition-all cursor-pointer flex items-center justify-center">
                <div className="w-16 h-16 border-2 border-white rounded-full flex items-center justify-center">
                   <div className="w-0 h-0 border-t-[10px] border-t-transparent border-l-[15px] border-l-white border-b-[10px] border-b-transparent ml-1"></div>
                </div>
             </div>
             <p className="text-gray-500 text-xs">Clinical Testing Lab Footage</p>
-          </div>
+          </div> */}
+          <div className="md:w-1/2 w-full aspect-video bg-gray-100 relative overflow-hidden group">
+  {/* 🔹 ACTUAL VIDEO TAG */}
+  <video
+    autoPlay
+    muted
+    loop
+    playsInline
+    className="w-full h-full object-cover"
+  >
+    {/* Ensure the filename matches exactly what is in your public/products folder */}
+    <source src="/products/7_Step_Facial_Video.mp4" type="video/mp4" />
+    Your browser does not support the video tag.
+  </video>
+
+  {/* 🔹 MINIMALIST OVERLAY */}
+  <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-all duration-500 flex flex-col items-center justify-center">
+    {/* Play Icon - purely aesthetic for the minimalist look since video is autoplay */}
+    <div className="w-14 h-14 border border-white/50 rounded-full flex items-center justify-center backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[12px] border-l-white border-b-[8px] border-b-transparent ml-1"></div>
+    </div>
+    
+    {/* Sourced claim from Catalogue Page 2 */}
+    <div className="absolute bottom-4 left-4">
+       <p className="text-white text-[10px] uppercase font-bold tracking-[0.2em] drop-shadow-md">
+         Clinical Testing Lab Footage
+       </p>
+    </div>
+  </div>
+</div>
         </div>
       </section>
 
