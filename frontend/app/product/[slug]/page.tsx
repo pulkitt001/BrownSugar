@@ -22,6 +22,8 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     { title: "Protect", desc: "Seal in the goodness with a barrier-repair cream." },
   ];
 
+
+
   return (
     <main className="max-w-[1440px] mx-auto px-6 py-12 bg-white">
       
@@ -144,3 +146,5 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     </main>
   );
 }
+
+
