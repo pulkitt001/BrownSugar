@@ -1,17 +1,28 @@
 export const heroSlides = [
   {
-    image: "/hero/hero-1.jpg",
+    image: "/BS_assets/HS5.jpg",
+    title: "Science Backed Formulas",
+    subtitle: "No unnecessary additives",
+  },
+  {
+    image: "/BS_assets/HS1.jpg",
     title: "Dermatologist Tested Skincare",
     subtitle: "Formulated for Indian skin",
   },
   {
-    image: "/hero/hero-2.jpg",
+    image: "/BS_assets/HS2.jpg",
     title: "Minimal. Effective. Honest.",
     subtitle: "Only what your skin needs",
   },
   {
-    image: "/hero/hero-3.jpg",
+    image: "/BS_assets/HS3.jpg",
     title: "Science Backed Formulas",
     subtitle: "No unnecessary additives",
   },
+  {
+    image: "/BS_assets/HS4.jpg",
+    title: "Science Backed Formulas",
+    subtitle: "No unnecessary additives",
+  },
+ 
 ];

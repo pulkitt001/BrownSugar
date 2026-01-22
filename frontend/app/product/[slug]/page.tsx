@@ -1,174 +1,292 @@
 "use client";
-import React, { useState, use } from 'react';
+// import React, { useState, use } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { products } from '@/data/products';
+import { useCart } from '@/context/CartContext';
+import ProductCard from '@/components/ProductCard'; 
 import { notFound } from 'next/navigation';
-import ProductCard from '@/components/ProductCard';
+import React, { useState, use, useRef } from 'react';
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
-  // Safe unwrapping of params
-  const resolvedParams = use(params);
-  const slug = resolvedParams?.slug;
-  
+  const { slug } = use(params);
   const product = products.find((p) => p.slug === slug);
-  const [activeImg, setActiveImg] = useState(0);
-
+  
   if (!product) return notFound();
 
-  const ritualSteps = [
-    { title: "Cleanser", desc: "Start with a clean slate to maximize absorption." },
-    { title: "Exfoliate", desc: "Remove dead skin cells for a smoother texture." },
-    { title: "Toner", desc: "Balance pH levels and prep the skin." },
-    { title: "Serum", desc: "High-concentration actives for deep treatment." },
-    { title: "Massage", desc: "Stimulate blood flow and lift facial muscles." },
-    { title: "Mask", desc: "Intense nourishment with futuristic skin technology." },
-    { title: "Protect", desc: "Seal in the goodness with a barrier-repair cream." },
-  ];
+  const { addToCart } = useCart();
+  const [mainImage, setMainImage] = useState(product.images[0]);
+  const [quantity, setQuantity] = useState(1);
+
+  // Dynamic calculations
+  const mrp = Number(product.price) + 300;
+  const discount = Math.round((300 / mrp) * 100);
+
+  const sliderRef = useRef<HTMLDivElement>(null); // 🔹 Ref for the slider container
+
+  // 🔹 Navigation Logic for Sliding
+  const scroll = (direction: 'left' | 'right') => {
+    if (sliderRef.current) {
+      const { scrollLeft, clientWidth } = sliderRef.current;
+      const scrollTo = direction === 'left' 
+        ? scrollLeft - clientWidth 
+        : scrollLeft + clientWidth;
+      
+      sliderRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
+    }
+  };
 
   return (
-    <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 lg:py-12 bg-white">
+    <main className="w-full max-w-[1440px] mx-auto px-4 md:px-10 py-6 md:py-20 bg-white text-black selection:bg-black selection:text-white overflow-x-hidden">
       
-      {/* SECTION 1: TOP HERO GALLERY */}
-      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-        <div className="w-full lg:w-3/5 flex flex-col md:flex-row gap-4">
-          
-          {/* LEFT THUMBNAILS: Now visible as a scrollable row on mobile */}
-          <div className="flex flex-row md:flex-col gap-3 order-2 md:order-1 overflow-x-auto md:overflow-y-auto md:max-h-[600px] scrollbar-hide py-2 md:py-0">
-            {product.images.map((img, i) => (
-              <button 
-                key={i} 
-                onClick={() => setActiveImg(i)}
-                className={`relative flex-shrink-0 w-[65px] h-[80px] md:w-[70px] md:h-[90px] border-2 transition-all ${activeImg === i ? 'border-black' : 'border-transparent'}`}
+      {/* --- SECTION 1: HERO (Stacked on Mobile, 2-col on Desktop) --- */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-24 items-start mb-16 md:mb-32">
+        
+        {/* GALLERY AREA */}
+        <div className="w-full space-y-4 md:space-y-6">
+          <div className="relative aspect-square w-full bg-[#FBFBFB] overflow-hidden rounded-sm border border-zinc-50">
+            <Image 
+              src={mainImage} 
+              alt={product.name} 
+              fill 
+              className="object-contain" 
+              priority 
+              sizes="(max-width: 1024px) 100vw, 50vw"
+            />
+          </div>
+          {/* Thumbnails */}
+          <div className="flex gap-2 md:gap-4 overflow-x-auto pb-2 scrollbar-hide justify-start md:justify-center">
+            {product.images.map((img, idx) => (
+              <button
+                key={idx}
+                onClick={() => setMainImage(img)}
+                className={`relative flex-shrink-0 w-16 h-16 md:w-20 md:h-20 border transition-all ${
+                  mainImage === img ? "border-black scale-105" : "border-transparent opacity-40 hover:opacity-100"
+                }`}
               >
-                <Image src={img} alt={`view ${i}`} fill className="object-cover" />
+                <Image src={img} alt="Thumbnail" fill className="object-cover" />
               </button>
             ))}
           </div>
-
-          {/* MAIN IMAGE */}
-          <div className="flex-grow order-1 md:order-2 relative aspect-[4/5] bg-[#FBFBFB] border border-gray-100">
-            <Image 
-              src={product.images[activeImg]} 
-              alt={product.name} 
-              fill 
-              className="object-contain p-4 md:p-6" 
-              priority 
-            />
-          </div>
         </div>
 
-        {/* PRODUCT INFO */}
-        <div className="w-full lg:w-2/5 space-y-6">
-          <p className="text-[10px] font-bold tracking-[0.3em] text-gray-500 uppercase">Ever Dermatologically Tested</p>
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase leading-tight text-black">
+        {/* --- RIGHT: CONTENT AREA --- */}
+        <div className="flex flex-col w-full">
+          <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-zinc-900 leading-tight">
             {product.name}
           </h1>
-          <p className="text-gray-800 text-sm leading-relaxed">{product.concern}</p>
           
-          <div className="flex items-baseline gap-4 pt-6 border-t border-gray-200">
-            <span className="text-3xl font-black text-black">₹{product.price}</span>
-            <span className="text-gray-500 line-through text-sm font-medium">
-              MRP ₹{Number(product.price) + 250}
+          <div className="flex items-center gap-2 mt-3 md:mt-4">
+            <div className="flex items-center gap-0.5">
+              {[...Array(5)].map((_, i) => (
+                <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i < 4 ? "black" : "none"} stroke="black" strokeWidth="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+              ))}
+            </div>
+            <span className="text-[10px] md:text-[11px] font-black uppercase tracking-widest ml-1 border-b border-black cursor-pointer">
+              {product.ratingStats.totalCount} Reviews
             </span>
           </div>
 
-          <button className="w-full bg-black text-white py-5 font-bold uppercase tracking-widest hover:bg-gray-900 transition-all active:scale-[0.98]">
-            Add to Bag
-          </button>
+          <p className="text-sm md:text-lg text-zinc-500 mt-4 md:mt-6 leading-relaxed font-medium">
+            {product.title}
+          </p>
 
-          <div className="pt-6 grid grid-cols-3 gap-2 text-[9px] font-bold uppercase tracking-tighter text-center">
-            <div className="p-2 border border-gray-200 text-gray-900 bg-gray-50">✓ Fragrance Free</div>
-            <div className="p-2 border border-gray-200 text-gray-900 bg-gray-50">✓ Essential Oil Free</div>
-            <div className="p-2 border border-gray-200 text-gray-900 bg-gray-50">✓ Non-comedogenic</div>
+          {/* 🔹 PRICE BLOCK: Responsive Flex (Vertical on tiny phones) */}
+          <div className="mt-8 md:mt-12 relative border border-zinc-400 p-6 md:p-8 rounded-sm w-full">
+            <span className="absolute -top-2 left-6 bg-white px-2 text-[10px] font-black uppercase text-black tracking-widest">
+              PRICE
+            </span>
+            
+            <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
+              <div className="flex flex-col">
+                <div className="flex items-center gap-2">
+                  <span className="text-[14px] font-bold uppercase text-black">MRP</span>
+                  <span className="text-base md:text-lg font-medium italic line-through text-zinc-400">₹{mrp}</span>
+                </div>
+                <p className="text-[9px] font-bold uppercase tracking-tighter text-zinc-400 mt-0.5">(Incl. of all taxes)</p>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <span className="text-4xl md:text-5xl font-black tracking-tighter text-black">₹{product.price}</span>
+                <div className="flex flex-col gap-1">
+                  <span className="bg-black text-white text-[9px] font-black uppercase px-2 py-1 rounded-sm">{discount}% OFF</span>
+                  <span className="text-[9px] font-black text-zinc-900 uppercase tracking-tighter">Save ₹300</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 🔹 BUTTONS: Fixed Cutting Issue with w-full */}
+          <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-4 w-full">
+            <div className="flex items-center justify-between border border-zinc-400 rounded-sm overflow-hidden bg-white w-full sm:w-40 h-14 md:h-16">
+              <button onClick={() => setQuantity(prev => Math.max(1, prev - 1))} className="flex-1 h-full hover:bg-zinc-50 text-xl font-light">−</button>
+              <div className="flex-1 text-center font-bold text-sm">{quantity}</div>
+              <button onClick={() => setQuantity(prev => prev + 1)} className="flex-1 h-full hover:bg-zinc-50 text-xl font-light">+</button>
+            </div>
+
+            <button 
+              onClick={() => addToCart({ ...product, image: product.images[0], quantity })}
+              className="flex-grow bg-black text-white h-14 md:h-16 font-bold uppercase tracking-[0.2em] text-[11px] md:text-[12px] hover:bg-zinc-800 transition-all active:scale-[0.98]"
+            >
+              Add to cart
+            </button>
+          </div>
+
+          <div className="mt-10 md:mt-12 space-y-4">
+            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-400">Key Benefits</h4>
+            <ul className="space-y-4 w-full">
+              {product.benefits.map((benefit, i) => (
+                <li key={i} className="flex items-start gap-3 text-sm md:text-[15px] font-semibold text-zinc-700">
+                  <div className="mt-1.5 shrink-0 w-2 h-2 bg-black rounded-full" />
+                  <span>{benefit}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>
 
-      {/* SECTION 2: THE RITUAL */}
-      <section className="mt-20 md:mt-32 bg-[#FBFBFB] py-16 px-6 md:px-10 border-y border-gray-100">
-        <h2 className="text-2xl font-bold uppercase tracking-tighter mb-12 text-center italic text-black">The Ritual</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-          {ritualSteps.map((step, i) => (
-            <div key={i} className="space-y-3">
-              <span className="text-4xl md:text-5xl font-black text-gray-300">0{i+1}</span>
-              <h4 className="font-bold uppercase text-[12px] tracking-widest border-l-2 border-black pl-3 text-black">{step.title}</h4>
-              <p className="text-[13px] text-gray-700 leading-relaxed">{step.desc}</p>
+      {/* --- SECTION 2: POTENCY --- */}
+      <section className="py-12 md:py-16 border-t w-full">
+        <h2 className="text-2xl md:text-3xl font-black text-center mb-10 md:mb-16">What Makes It Potent</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+          {product.potency.map((point, i) => (
+            <div key={i} className="p-6 border border-zinc-100 rounded-sm bg-[#fafafa]">
+              <div className="text-2xl md:text-3xl font-black mb-3 text-black">0{i + 1}</div>
+              <p className="text-sm text-zinc-600 leading-relaxed font-medium">{point}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* SECTION 3: REVIEWS */}
-      <section className="mt-20 md:mt-32 max-w-5xl mx-auto py-10 px-4">
-        <h2 className="text-center text-xl font-bold uppercase tracking-widest mb-12 text-black">Customer Reviews</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 border-t border-gray-200 pt-12">
-          <div className="flex flex-col items-center md:items-start">
-            <div className="flex items-center gap-6 mb-8">
-              <div className="text-6xl md:text-7xl font-black italic text-black">{product.ratingStats.average}</div>
-              <div>
-                <div className="flex gap-1 text-black text-xl">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i}>{i < Math.floor(product.ratingStats.average) ? "★" : "☆"}</span>
-                  ))}
+      {/* --- SECTION 3: SUITABILITY --- */}
+      <section className="py-12 md:py-16 bg-zinc-50 -mx-4 md:-mx-10 px-4 md:px-10 border-t border-zinc-100 overflow-hidden">
+        <div className="flex flex-col items-center mb-10 text-center">
+          <h2 className="text-[10px] font-black uppercase tracking-[0.6em] text-zinc-400 mb-2">Suitability</h2>
+          <h3 className="text-2xl md:text-4xl font-black uppercase tracking-tight">Who Is It For?</h3>
+        </div>
+        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+          {[
+            { label: "Target Age", value: product.suitableFor },
+            { label: "Skin Type", value: product.skinType },
+            { label: "Primary Concern", value: product.concern }
+          ].map((item, idx) => (
+            <div key={idx} className="bg-white border border-zinc-200 p-6 md:p-10 text-center transition hover:border-black">
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-400 mb-3">{item.label}</p>
+              <p className="text-lg font-black uppercase tracking-tight text-black">{item.value}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* --- SECTION 4: THE RITUAL --- */}
+      <section className="py-12 md:py-24 border-t border-zinc-100 w-full overflow-hidden">
+        <div className="flex flex-col items-center mb-10 md:mb-16 text-center">
+          <h2 className="text-[11px] font-black uppercase tracking-[0.6em] text-zinc-400 mb-4">Usage Ritual</h2>
+          <h3 className="text-3xl md:text-4xl font-black uppercase tracking-tight">The Ritual</h3>
+        </div>
+        <div className="max-w-5xl mx-auto bg-black text-white rounded-sm overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-2">
+            <div className="p-8 md:p-16 flex flex-col justify-center">
+              <p className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-400 mb-6">How To Use</p>
+              <p className="text-xl md:text-3xl font-bold leading-relaxed italic">“{product.howToUse}”</p>
+            </div>
+            <div className="bg-zinc-900 p-8 md:p-16 flex flex-col justify-center gap-8">
+              {["Cleanse thoroughly before application.", "Apply evenly and allow absorption.", "Follow with a moisturizer."].map((step, idx) => (
+                <div key={idx} className="flex gap-4 items-start">
+                  <span className="text-2xl font-black text-white/20">0{idx+1}</span>
+                  <p className="text-sm font-semibold leading-relaxed text-zinc-200">{step}</p>
                 </div>
-                <p className="text-[10px] uppercase font-bold text-gray-600 mt-1">Based on {product.ratingStats.totalCount.toLocaleString()} reviews</p>
+              ))}
+              <div className="pt-6 border-t border-white/10">
+                <span className="inline-block text-[10px] font-black uppercase tracking-[0.3em] text-black bg-white px-4 py-2">
+                  Recommended Once in 15 Days
+                </span>
               </div>
             </div>
-            <div className="w-full space-y-2">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count = product.ratingStats.distribution[star as keyof typeof product.ratingStats.distribution];
-                const percentage = (count / product.ratingStats.totalCount) * 100;
-                return (
-                  <div key={star} className="flex items-center gap-4 text-[11px] font-bold text-black">
-                    <div className="flex items-center gap-1 w-8">{star} ★</div>
-                    <div className="flex-grow h-2 bg-gray-200 rounded-full">
-                      <div className="h-full bg-black" style={{ width: `${percentage}%` }} />
-                    </div>
-                    <div className="w-10 text-gray-600 text-right">{count}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <div className="bg-[#FBFBFB] p-6 border border-gray-200">
-            <p className="italic text-gray-800 text-[15px] leading-relaxed font-medium">"{product.featuredReview.comment}"</p>
-            <div className="mt-6">
-              <span className="font-bold text-black uppercase text-[10px] tracking-widest">— {product.featuredReview.user}</span>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 4: RELATED PRODUCTS (REUSING PRODUCT CARD) */}
-      <section className="mt-20 md:mt-32 border-t border-gray-200 pt-16 pb-16">
-        <div className="flex justify-between items-center mb-10">
-          <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tighter text-black">You Might Also Like</h2>
-          <div className="hidden md:flex gap-2">
-            <button onClick={() => document.getElementById('related-slider')?.scrollBy({left: -320, behavior: 'smooth'})}
-              className="p-2.5 border border-gray-300 rounded-full hover:bg-black hover:text-white transition-all">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 18l-6-6 6-6" /></svg>
-            </button>
-            <button onClick={() => document.getElementById('related-slider')?.scrollBy({left: 320, behavior: 'smooth'})}
-              className="p-2.5 border border-gray-300 rounded-full hover:bg-black hover:text-white transition-all">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6" /></svg>
-            </button>
+      {/* --- SECTION 5: COMPLIMENTS --- */}
+      <section className="py-12 md:py-20 border-t bg-zinc-50 border-zinc-100 overflow-hidden">
+        <div className="max-w-6xl mx-auto mb-10 px-4">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+            <div>
+              <h2 className="text-[11px] font-black uppercase tracking-[0.6em] text-zinc-400 mb-3">Social Proof</h2>
+              <h3 className="text-2xl md:text-4xl font-black uppercase tracking-tight">Customer Voices</h3>
+            </div>
+            <div className="flex items-center gap-4">
+              <span className="text-xl text-black">★★★★★</span>
+              <div>
+                <p className="text-sm font-black">4.8 / 5</p>
+                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{product.ratingStats.totalCount}+ Reviews</p>
+              </div>
+            </div>
           </div>
         </div>
-
-        <div id="related-slider" className="flex flex-nowrap gap-4 md:gap-6 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-4">
-          {products.filter(p => p.slug !== slug).map((item) => (
-            <div key={item.slug} className="min-w-[calc(50%-8px)] sm:min-w-[280px] md:min-w-[300px] lg:min-w-[320px] snap-start">
-              <ProductCard 
-                slug={item.slug}
-                name={item.name}
-                price={item.price}
-                images={item.images}
-                concern={item.concern}
-              />
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-4">
+          {[1, 2, 3].map((review) => (
+            <div key={review} className="bg-white border border-zinc-200 p-6 md:p-10 transition hover:border-black">
+              <div className="text-black mb-4 text-xs tracking-widest">★★★★★</div>
+              <p className="text-sm md:text-base font-medium leading-relaxed text-zinc-700 mb-8 italic">
+                “Absolutely clinical results. My skin barrier felt restored after just one session. Texture improved noticeably.”
+              </p>
+              <div className="flex items-center gap-4 pt-6 border-t border-zinc-100">
+                <div className="w-10 h-10 bg-black text-white flex items-center justify-center font-black text-xs rounded-full">AK</div>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-900">Aman Kumar</p>
+                  <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest">Verified Buyer</p>
+                </div>
+              </div>
             </div>
           ))}
         </div>
       </section>
+
+  {/* --- SECTION 6: YOU MIGHT ALSO LIKE (Complete with Slider Buttons) --- */}
+  <section className="py-16 md:py-24 border-t border-zinc-100 w-full overflow-hidden px-4 md:px-10 relative group">
+        <div className="flex flex-col items-center mb-10 md:mb-16 text-center text-zinc-900">
+          <h2 className="text-[11px] font-black uppercase tracking-[0.5em] text-zinc-400 mb-4">Discover More</h2>
+          <h3 className="text-3xl md:text-4xl font-black uppercase tracking-tight">You Might Also Like</h3>
+        </div>
+        
+        {/* 🔹 Slider Container with Ref */}
+        <div 
+          ref={sliderRef}
+          className="flex gap-4 md:gap-8 overflow-x-auto pb-10 scrollbar-hide snap-x snap-mandatory"
+        >
+          {products
+            .filter((p) => p.slug !== slug)
+            .map((item) => (
+              <div 
+                key={item.slug} 
+                className="min-w-[calc(50%-8px)] md:min-w-[calc(25%-24px)] snap-start"
+              >
+                <ProductCard {...item} />
+              </div>
+            ))}
+        </div>
+
+        {/* 🔹 Navigation Buttons (Visible on Desktop hover) */}
+        <div className="hidden md:block">
+          <button 
+            onClick={() => scroll('left')}
+            className="absolute left-4 top-[60%] -translate-y-1/2 bg-white border border-zinc-200 w-12 h-12 rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-black hover:text-white"
+          >
+            <span className="text-xl">←</span>
+          </button>
+          <button 
+            onClick={() => scroll('right')}
+            className="absolute right-4 top-[60%] -translate-y-1/2 bg-white border border-zinc-200 w-12 h-12 rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-black hover:text-white"
+          >
+            <span className="text-xl">→</span>
+          </button>
+        </div>
+      </section>
+
     </main>
   );
 }
