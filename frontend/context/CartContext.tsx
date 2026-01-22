@@ -11,11 +11,12 @@ type CartItem = {
 
 interface CartContextType {
   cartItems: CartItem[];
-  cartTotal: number;
   addToCart: (product: any) => void;
   updateQuantity: (slug: string, delta: number) => void;
   removeFromCart: (slug: string) => void;
   cartCount: number;
+  cartTotal: number; // 🔹 Must be here
+  clearCart: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -47,6 +48,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const addToCart = (product: any) => {
     setCartItems(prev => {
       const existing = prev.find(item => item.slug === product.slug);
+      const qtyToAdd = product.quantity || 1;
       if (existing) {
         return prev.map(item => 
           item.slug === product.slug ? { ...item, quantity: item.quantity + 1 } : item
@@ -68,8 +70,11 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
 
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const cartTotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const clearCart = () => {
+    setCartItems([]);
+  };
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, updateQuantity, removeFromCart, cartCount }}>
+    <CartContext.Provider value={{ cartItems, addToCart, updateQuantity, removeFromCart, cartCount,cartTotal, clearCart }}>
       {children}
     </CartContext.Provider>
   );
