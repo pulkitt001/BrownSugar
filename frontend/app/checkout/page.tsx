@@ -8,7 +8,8 @@ export default function CheckoutPage() {
   const router = useRouter();
   
   // 🔹 Destructuring cartItems and cartTotal to match your Context
-  const { cartItems, cartTotal, clearCart } = useCart(); 
+  // const { cartItems, cartTotal, clearCart } = useCart(); 
+  const { cartItems = [], cartTotal = 0, clearCart } = useCart() as any;
   
   const [loading, setLoading] = useState(true);
   const [payLoading, setPayLoading] = useState(false);
@@ -71,10 +72,16 @@ export default function CheckoutPage() {
 
     try {
       // 1. Create order on your backend API
+      // const res = await fetch("/api/checkout/create-order", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({ amount: cartTotal }), 
+      // });
       const res = await fetch("/api/checkout/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: cartTotal }), 
+        // 🔹 Ensure cartTotal is passed as a valid number
+        body: JSON.stringify({ amount: Number(cartTotal) }), 
       });
 
       const orderData = await res.json();

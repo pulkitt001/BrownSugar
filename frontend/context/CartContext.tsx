@@ -11,6 +11,7 @@ type CartItem = {
 
 interface CartContextType {
   cartItems: CartItem[];
+  cartTotal: number;
   addToCart: (product: any) => void;
   updateQuantity: (slug: string, delta: number) => void;
   removeFromCart: (slug: string) => void;
@@ -66,7 +67,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-
+  const cartTotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   return (
     <CartContext.Provider value={{ cartItems, addToCart, updateQuantity, removeFromCart, cartCount }}>
       {children}
