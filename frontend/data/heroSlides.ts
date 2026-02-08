@@ -1,9 +1,5 @@
 export const heroSlides = [
-  {
-    image: "/BS_assets/HS5.jpg",
-    title: "Science Backed Formulas",
-    subtitle: "No unnecessary additives",
-  },
+  
   {
     image: "/BS_assets/HS1.jpg",
     title: "Dermatologist Tested Skincare",
@@ -21,6 +17,11 @@ export const heroSlides = [
   },
   {
     image: "/BS_assets/HS4.jpg",
+    title: "Science Backed Formulas",
+    subtitle: "No unnecessary additives",
+  },
+  {
+    image: "/BS_assets/HS5.jpg",
     title: "Science Backed Formulas",
     subtitle: "No unnecessary additives",
   },

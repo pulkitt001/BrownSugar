@@ -15,7 +15,7 @@ interface CartContextType {
   updateQuantity: (slug: string, delta: number) => void;
   removeFromCart: (slug: string) => void;
   cartCount: number;
-  cartTotal: number; // 🔹 Must be here
+  cartTotal: number;
   clearCart: () => void;
 }
 
@@ -25,7 +25,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Load cart from localStorage on mount
   useEffect(() => {
     const savedCart = localStorage.getItem('brownsugar_cart');
     if (savedCart) {
@@ -38,7 +37,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     setIsInitialized(true);
   }, []);
 
-  // Save cart to localStorage whenever it changes
   useEffect(() => {
     if (isInitialized) {
       localStorage.setItem('brownsugar_cart', JSON.stringify(cartItems));
@@ -48,13 +46,15 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const addToCart = (product: any) => {
     setCartItems(prev => {
       const existing = prev.find(item => item.slug === product.slug);
+      // 🔹 Support quantity passed from ProductPage, default to 1
       const qtyToAdd = product.quantity || 1;
+
       if (existing) {
         return prev.map(item => 
-          item.slug === product.slug ? { ...item, quantity: item.quantity + 1 } : item
+          item.slug === product.slug ? { ...item, quantity: item.quantity + qtyToAdd } : item
         );
       }
-      return [...prev, { ...product, quantity: 1, price: Number(product.price) }];
+      return [...prev, { ...product, quantity: qtyToAdd, price: Number(product.price) }];
     });
   };
 
@@ -68,13 +68,18 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     setCartItems(prev => prev.filter(item => item.slug !== slug));
   };
 
-  const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  // 🔹 Count only UNIQUE items in the cart
+  const cartCount = cartItems.length; 
+  
+  // Total money remains based on price * quantity
   const cartTotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+
   const clearCart = () => {
     setCartItems([]);
   };
+
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, updateQuantity, removeFromCart, cartCount,cartTotal, clearCart }}>
+    <CartContext.Provider value={{ cartItems, addToCart, updateQuantity, removeFromCart, cartCount, cartTotal, clearCart }}>
       {children}
     </CartContext.Provider>
   );

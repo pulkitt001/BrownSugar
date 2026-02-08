@@ -28,3 +28,13 @@ body {
     scrollbar-width: none;
   }
 }
+
+@layer components {
+  .auth-input-fixed {
+    @apply w-full border-b border-zinc-200 py-3 outline-none text-sm transition-all focus:border-black bg-transparent placeholder:text-zinc-300;
+  }
+  
+  .auth-btn-primary {
+    @apply w-full bg-black text-white py-4 text-xs font-bold uppercase tracking-widest shadow-lg hover:bg-zinc-800 transition-all disabled:bg-zinc-200;
+  }
+}
