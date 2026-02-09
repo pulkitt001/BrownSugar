@@ -50,23 +50,21 @@ const Navbar = () => {
 
   // 🔹 FETCH AUTH STATUS
   useEffect(() => {
-    const getAuthData = async () => {
+    const syncSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       setUser(session?.user || null);
     };
 
-    getAuthData();
+    syncSession();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setUser(session?.user || null);
-      if (event === 'SIGNED_OUT') {
-        setUser(null);
-        setIsProfileOpen(false);
-      }
-    });
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setUser(session?.user || null);
+      });
 
-    return () => authListener.subscription.unsubscribe();
+    return () => subscription.unsubscribe();
   }, []);
+
 
   const handleLogout = async () => {
     try {

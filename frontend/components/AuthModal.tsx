@@ -5,25 +5,108 @@ import { supabase } from '@/lib/supabase';
 import { Eye, EyeOff, X, ArrowRight, Loader2, Mail, Phone, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  const [view, setView] = useState<'SIGN_IN' | 'REGISTER' | 'VERIFY' | 'FORGOT'>('SIGN_IN');
+  // const [view, setView] = useState<'SIGN_IN' | 'REGISTER' | 'VERIFY' | 'FORGOT'>('SIGN_IN');
   const [loading, setLoading] = useState(false);
-  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
+  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState<'EMAIL' | 'OTP'>('EMAIL');
 
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
 
-  useEffect(() => { setError(""); }, [view]);
+  // useEffect(() => { setError(""); }, [view]);
 
   if (!isOpen) return null;
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    const res = await fetch("/api/auth/request-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.error || "Failed to send OTP");
+    } else {
+      setStep("OTP"); // 👈 MOVE TO OTP SCREEN
+    }
+
+    setLoading(false);
+  };
+
+
+  // const handleRequestOtp = async (e: React.FormEvent) => {
+  //   e.preventDefault()
+  //   setLoading(true)
+  //   setError('')
+
+  //   const res = await fetch('/api/auth/request-otp', {
+  //     method: 'POST',
+  //     headers: { 'Content-Type': 'application/json' },
+  //     body: JSON.stringify({ email }),
+  //   })
+
+  //   const data = await res.json()
+
+  //   if (!res.ok) {
+  //     setError(data.error || 'Failed to send OTP')
+  //   } else {
+  //     setStep('OTP') // 🔥 switch UI
+  //   }
+
+  //   setLoading(false)
+  // }
+
+
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
+
+  const res = await fetch("/api/auth/verify-otp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, token: otp }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    setError(data.error || "Invalid OTP");
+    setLoading(false);
+    return;
+  }
+
+  /**
+   * 🔥 CRITICAL FIX
+   * This forces Supabase client to re-read auth cookies
+   * and emit SIGNED_IN event
+   */
+  await supabase.auth.getUser(); // 👈 REQUIRED
+
+  // Close modal
+  onClose();
+  setLoading(false);
+};
+
+
+
+
+
 
   const handleGoogleLogin = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
@@ -33,39 +116,44 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     if (error) setError(error.message);
   };
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      setError("Invalid credentials. Please try again.");
-    } else {
-      onClose();
-      window.location.reload();
-    }
-    setLoading(false);
-  };
+  // const handleSignIn = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   setLoading(true);
+  //   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  //   if (error) {
+  //     setError("Invalid credentials. Please try again.");
+  //   } else {
+  //     onClose();
+  //     window.location.reload();
+  //   }
+  //   setLoading(false);
+  // };
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password !== confirmPassword) return setError("Passwords do not match.");
-    setLoading(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { phone_number: phone } }
-    });
+  // const handleRegister = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   if (password !== confirmPassword) return setError("Passwords do not match.");
+  //   setLoading(true);
+  //   const { data, error } = await supabase.auth.signUp({
+  //     email,
+  //     password,
+  //     options: {
+  //       emailRedirectTo: `${window.location.origin}/auth/callback`,
+  //       data: {
+  //         phone_number: phone
+  //       }
+  //     }
+  // //   });
 
-    if (error) {
-      setError(error.message);
-    } else if (data.user && data.user.identities?.length === 0) {
-      setError("This email is already registered.");
-    } else {
-      setView('VERIFY');
-    }
-    setLoading(false);
-  };
-
+  //   if (error) {
+  //     setError(error.message);
+  //   } else if (data.user && data.user.identities?.length === 0) {
+  //     setError("This email is already registered.");
+  //   } else {
+  //     setError("Check your email to verify your account before logging in.");
+  //   }
+  //   setLoading(false);
+  // };
+  
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
@@ -89,7 +177,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
             <div className="mb-10">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-400 mb-2">Brownsugar</h2>
               <h1 className="text-3xl font-light tracking-tight text-zinc-900 italic lowercase">
-                {view === 'SIGN_IN' ? 'member login' : view === 'REGISTER' ? 'new account' : 'verification'}
+                {/* {view === 'SIGN_IN' ? 'member login' : view === 'REGISTER' ? 'new account' : 'verification'} */}
               </h1>
             </div>
 
@@ -99,67 +187,53 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
               </div>
             )}
 
-            <form onSubmit={view === 'SIGN_IN' ? handleSignIn : handleRegister} className="space-y-6">
-              {view === 'REGISTER' && (
-                <div className="border-b border-zinc-100 focus-within:border-black transition-colors">
-                  <label className="text-[9px] font-black uppercase text-zinc-400">Mobile</label>
-                  <input type="tel" placeholder="Phone number" required className="w-full py-2 bg-transparent outline-none text-sm" onChange={e => setPhone(e.target.value)} />
-                </div>
-              )}
-
-              <div className="border-b border-zinc-100 focus-within:border-black transition-colors">
-                <label className="text-[9px] font-black uppercase text-zinc-400">Email</label>
-                <input type="email" placeholder="Email address" required className="w-full py-2 bg-transparent outline-none text-sm" onChange={e => setEmail(e.target.value)} />
+            <form
+              onSubmit={step === "EMAIL" ? handleEmailLogin : handleVerifyOtp}
+              className="space-y-6"
+            >
+              {/* EMAIL FIELD */}
+              <div className="border-b border-zinc-100">
+                <label className="text-[9px] font-black uppercase text-zinc-400">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  disabled={step === "OTP"} // 👈 LOCK EMAIL AFTER OTP SENT
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50"
+                />
               </div>
 
-              {(view === 'SIGN_IN' || view === 'REGISTER') && (
-                <div className="border-b border-zinc-100 focus-within:border-black transition-colors">
-                  <label className="text-[9px] font-black uppercase text-zinc-400">Password</label>
-                  <div className="flex items-center">
-                    <input type={showPass ? "text" : "password"} placeholder="••••••••" required className="w-full py-2 bg-transparent outline-none text-sm" onChange={e => setPassword(e.target.value)} />
-                    <button type="button" onClick={() => setShowPass(!showPass)} className="text-zinc-400">
-                      {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
+              {/* OTP FIELD */}
+              {step === "OTP" && (
+                <div className="border-b border-zinc-100">
+                  <label className="text-[9px] font-black uppercase text-zinc-400">
+                    Enter OTP
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="6-digit code"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    required
+                    className="w-full py-2 bg-transparent outline-none text-sm tracking-widest"
+                  />
                 </div>
               )}
 
-              {view === 'REGISTER' && (
-                <div className="border-b border-zinc-100 focus-within:border-black transition-colors">
-                  <label className="text-[9px] font-black uppercase text-zinc-400">Confirm Password</label>
-                  <input type="password" placeholder="••••••••" required className="w-full py-2 bg-transparent outline-none text-sm" onChange={e => setConfirmPassword(e.target.value)} />
-                </div>
-              )}
-
-              <button disabled={loading} className="w-full bg-black text-white py-5 text-[10px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all flex items-center justify-center gap-2">
-                {loading ? <Loader2 className="animate-spin" size={14} /> : view === 'SIGN_IN' ? 'Sign In' : 'Register'}
-                {!loading && <ArrowRight size={14} />}
+              <button disabled={loading} className="w-full bg-black text-white py-5">
+                {loading
+                  ? "PLEASE WAIT..."
+                  : step === "EMAIL"
+                  ? "SEND OTP"
+                  : "VERIFY & LOGIN"}
               </button>
-
-              <div className="relative py-2">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-zinc-100"></div>
-                </div>
-                <div className="relative flex justify-center text-[9px] uppercase font-bold text-zinc-300">
-                  <span className="bg-white px-4">Social Access</span>
-                </div>
-              </div>
-
-              <button type="button" onClick={handleGoogleLogin} className="w-full border border-zinc-200 py-4 flex items-center justify-center gap-3 hover:bg-zinc-50 transition-all">
-                <svg width="14" height="14" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                <span className="text-[10px] font-black uppercase tracking-widest">Continue with Google</span>
-              </button>
-
-              <div className="text-center pt-2">
-                <button 
-                  type="button" 
-                  onClick={() => setView(view === 'SIGN_IN' ? 'REGISTER' : 'SIGN_IN')} 
-                  className="text-[10px] font-bold text-zinc-400 hover:text-black uppercase tracking-widest transition-colors"
-                >
-                  {view === 'SIGN_IN' ? 'Create Account' : 'Existing Member? Login'}
-                </button>
-              </div>
             </form>
+
+
+
           </div>
         </motion.div>
       </div>
