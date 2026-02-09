@@ -1,166 +1,156 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Eye, EyeOff, X, ArrowRight, Loader2, Mail, Phone, Lock } from 'lucide-react';
+import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+// Define the steps for the modal flow
+type AuthStep = 'EMAIL' | 'OTP' | 'REGISTER';
+
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  // const [view, setView] = useState<'SIGN_IN' | 'REGISTER' | 'VERIFY' | 'FORGOT'>('SIGN_IN');
+  const [step, setStep] = useState<AuthStep>('EMAIL');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<'EMAIL' | 'OTP'>('EMAIL');
 
+  // Form State
   const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  
+  // New Registration State
+  const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-
-  // useEffect(() => { setError(""); }, [view]);
 
   if (!isOpen) return null;
 
+  // 1. Request OTP
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    const res = await fetch("/api/auth/request-otp", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
+    try {
+      const res = await fetch("/api/auth/request-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    if (!res.ok) {
-      setError(data.error || "Failed to send OTP");
-    } else {
-      setStep("OTP"); // 👈 MOVE TO OTP SCREEN
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP");
+
+      setStep("OTP"); // Move to OTP
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
-
-  // const handleRequestOtp = async (e: React.FormEvent) => {
-  //   e.preventDefault()
-  //   setLoading(true)
-  //   setError('')
-
-  //   const res = await fetch('/api/auth/request-otp', {
-  //     method: 'POST',
-  //     headers: { 'Content-Type': 'application/json' },
-  //     body: JSON.stringify({ email }),
-  //   })
-
-  //   const data = await res.json()
-
-  //   if (!res.ok) {
-  //     setError(data.error || 'Failed to send OTP')
-  //   } else {
-  //     setStep('OTP') // 🔥 switch UI
-  //   }
-
-  //   setLoading(false)
-  // }
-
-
-
+  // 2. Verify OTP & Check Profile
   const handleVerifyOtp = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
-  setError("");
+    e.preventDefault();
+    setLoading(true);
+    setError("");
 
-  const res = await fetch("/api/auth/verify-otp", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, token: otp }),
-  });
+    try {
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, token: otp }),
+      });
 
-  const data = await res.json();
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid OTP");
 
-  if (!res.ok) {
-    setError(data.error || "Invalid OTP");
-    setLoading(false);
-    return;
-  }
+      // ✅ FIX: Manually set the session using the data from the API
+      // This forces the client to recognize the user immediately.
+      const { error: sessionError } = await supabase.auth.setSession(data.session);
+      if (sessionError) throw sessionError;
 
-  /**
-   * 🔥 CRITICAL FIX
-   * This forces Supabase client to re-read auth cookies
-   * and emit SIGNED_IN event
-   */
-  await supabase.auth.getUser(); // 👈 REQUIRED
+      // 🔍 CHECK IF PROFILE EXISTS
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', data.user.id) // Use data.user.id directly from API response
+        .single();
 
-  // Close modal
-  onClose();
-  setLoading(false);
-};
+      if (profile) {
+        // User exists -> Login Complete
+        onClose();
+        window.location.reload(); 
+      } else {
+        // User is new -> Move to Registration Form
+        setStep("REGISTER");
+      }
 
-
-
-
-
-
-  const handleGoogleLogin = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` }
-    });
-    if (error) setError(error.message);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Login failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // const handleSignIn = async (e: React.FormEvent) => {
-  //   e.preventDefault();
-  //   setLoading(true);
-  //   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  //   if (error) {
-  //     setError("Invalid credentials. Please try again.");
-  //   } else {
-  //     onClose();
-  //     window.location.reload();
-  //   }
-  //   setLoading(false);
-  // };
+  // 3. Complete Registration (Create Profile)
+  const handleCompleteRegistration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
 
-  // const handleRegister = async (e: React.FormEvent) => {
-  //   e.preventDefault();
-  //   if (password !== confirmPassword) return setError("Passwords do not match.");
-  //   setLoading(true);
-  //   const { data, error } = await supabase.auth.signUp({
-  //     email,
-  //     password,
-  //     options: {
-  //       emailRedirectTo: `${window.location.origin}/auth/callback`,
-  //       data: {
-  //         phone_number: phone
-  //       }
-  //     }
-  // //   });
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) throw new Error("No authenticated user found");
 
-  //   if (error) {
-  //     setError(error.message);
-  //   } else if (data.user && data.user.identities?.length === 0) {
-  //     setError("This email is already registered.");
-  //   } else {
-  //     setError("Check your email to verify your account before logging in.");
-  //   }
-  //   setLoading(false);
-  // };
-  
+      // Insert into profiles table
+      const { error: dbError } = await supabase
+        .from('profiles')
+        .insert({
+          id: user.id,
+          email: email, // Pre-filled from previous steps
+          full_name: fullName,
+          mobile_number: phone,
+          updated_at: new Date().toISOString(),
+        });
+
+      if (dbError) throw dbError;
+
+      // Success
+      onClose();
+      window.location.reload();
+
+    } catch (err: any) {
+      setError(err.message || "Failed to save profile");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Helper to reset modal when closed
+  const handleClose = () => {
+    setStep('EMAIL');
+    setError("");
+    setEmail("");
+    setOtp("");
+    setFullName("");
+    setPhone("");
+    onClose();
+  };
+
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
         {/* Backdrop */}
         <motion.div 
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClick={handleClose}
           className="absolute inset-0 bg-[#0a0a0a]/90 backdrop-blur-md"
         />
 
@@ -169,7 +159,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           initial={{ scale: 0.98, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.98, opacity: 0 }}
           className="relative w-full max-w-[440px] bg-white shadow-2xl overflow-hidden rounded-sm"
         >
-          <button onClick={onClose} className="absolute right-6 top-6 text-zinc-400 hover:text-black z-10">
+          <button onClick={handleClose} className="absolute right-6 top-6 text-zinc-400 hover:text-black z-10">
             <X size={20} />
           </button>
 
@@ -177,7 +167,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
             <div className="mb-10">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-400 mb-2">Brownsugar</h2>
               <h1 className="text-3xl font-light tracking-tight text-zinc-900 italic lowercase">
-                {/* {view === 'SIGN_IN' ? 'member login' : view === 'REGISTER' ? 'new account' : 'verification'} */}
+                {step === 'REGISTER' ? 'finish setup' : step === 'OTP' ? 'verification' : 'member login'}
               </h1>
             </div>
 
@@ -188,10 +178,14 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
             )}
 
             <form
-              onSubmit={step === "EMAIL" ? handleEmailLogin : handleVerifyOtp}
+              onSubmit={
+                step === "EMAIL" ? handleEmailLogin : 
+                step === "OTP" ? handleVerifyOtp : 
+                handleCompleteRegistration
+              }
               className="space-y-6"
             >
-              {/* EMAIL FIELD */}
+              {/* STEP 1 & 2: EMAIL (Always visible but disabled in REGISTER) */}
               <div className="border-b border-zinc-100">
                 <label className="text-[9px] font-black uppercase text-zinc-400">
                   Email
@@ -199,16 +193,16 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 <input
                   type="email"
                   value={email}
-                  disabled={step === "OTP"} // 👈 LOCK EMAIL AFTER OTP SENT
+                  disabled={step !== "EMAIL"} // Lock email after first step
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50"
+                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50 disabled:cursor-not-allowed text-zinc-800"
                 />
               </div>
 
-              {/* OTP FIELD */}
+              {/* STEP 2: OTP */}
               {step === "OTP" && (
-                <div className="border-b border-zinc-100">
+                <div className="border-b border-zinc-100 animate-in fade-in slide-in-from-bottom-2">
                   <label className="text-[9px] font-black uppercase text-zinc-400">
                     Enter OTP
                   </label>
@@ -218,22 +212,54 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     required
+                    autoFocus
                     className="w-full py-2 bg-transparent outline-none text-sm tracking-widest"
                   />
                 </div>
               )}
 
-              <button disabled={loading} className="w-full bg-black text-white py-5">
+              {/* STEP 3: REGISTRATION DETAILS */}
+              {step === "REGISTER" && (
+                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
+                  <div className="border-b border-zinc-100">
+                    <label className="text-[9px] font-black uppercase text-zinc-400">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                      autoFocus
+                      className="w-full py-2 bg-transparent outline-none text-sm"
+                    />
+                  </div>
+                  <div className="border-b border-zinc-100">
+                    <label className="text-[9px] font-black uppercase text-zinc-400">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      required
+                      placeholder="+91..."
+                      className="w-full py-2 bg-transparent outline-none text-sm"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button disabled={loading} className="w-full bg-black text-white py-5 hover:bg-zinc-800 transition-colors text-[11px] font-bold uppercase tracking-widest">
                 {loading
                   ? "PLEASE WAIT..."
                   : step === "EMAIL"
                   ? "SEND OTP"
-                  : "VERIFY & LOGIN"}
+                  : step === "OTP"
+                  ? "VERIFY & LOGIN"
+                  : "COMPLETE SIGNUP"}
               </button>
             </form>
-
-
-
           </div>
         </motion.div>
       </div>
