@@ -163,7 +163,7 @@ const Navbar = () => {
                 onMouseLeave={() => setIsProfileOpen(false)}
               >
                 {user ? (
-                  /* 🔹 LOGGED IN: Icon trigger for menu */
+                  /* 🔹 LOGGED IN: Filled Icon (Indicates Active Session) */
                   <button 
                     type="button"
                     className="flex items-center justify-center p-0.5 rounded-full border-2 border-transparent hover:border-black transition-all cursor-pointer"
@@ -176,12 +176,16 @@ const Navbar = () => {
                     </div>
                   </button>
                 ) : (
-                  /* 🔹 LOGGED OUT: Triggers AuthModal */
+                  /* 🔹 LOGGED OUT: Outline Icon (Triggers AuthModal) */
                   <button 
                     onClick={() => setIsAuthOpen(true)}
-                    className="text-[10px] md:text-[11px] font-black uppercase tracking-widest py-2 px-3 md:px-4 bg-black text-white hover:bg-zinc-800 transition-colors rounded-sm"
+                    className="text-black p-1 hover:opacity-60 transition-opacity"
+                    aria-label="Login Account"
                   >
-                    Login / Signup
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
                   </button>
                 )}
 

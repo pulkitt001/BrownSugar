@@ -10,7 +10,6 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
-// Define the steps for the modal flow
 type AuthStep = 'EMAIL' | 'OTP' | 'REGISTER';
 
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
@@ -22,13 +21,39 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   
-  // New Registration State
+  // Registration State
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
 
   if (!isOpen) return null;
 
-  // 1. Request OTP
+  // --- HANDLERS ---
+
+  // 1. Google Login (Reduces Friction)
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setError("");
+    
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        // This ensures the user comes back to http://localhost:3000/auth/callback
+        // which triggers the route.ts file we created in Step 3
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        },
+      },
+    });
+
+    if (error) {
+      setError(error.message);
+      setLoading(false);
+    }
+  };
+
+  // 2. Email Login
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -42,10 +67,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
       });
 
       const data = await res.json();
-
       if (!res.ok) throw new Error(data.error || "Failed to send OTP");
 
-      setStep("OTP"); // Move to OTP
+      setStep("OTP"); 
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -53,7 +77,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     }
   };
 
-  // 2. Verify OTP & Check Profile
+  // 3. Verify OTP
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -69,36 +93,32 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invalid OTP");
 
-      // ✅ FIX: Manually set the session using the data from the API
-      // This forces the client to recognize the user immediately.
+      // Sync Session
       const { error: sessionError } = await supabase.auth.setSession(data.session);
       if (sessionError) throw sessionError;
 
-      // 🔍 CHECK IF PROFILE EXISTS
+      // Check Profile
       const { data: profile } = await supabase
         .from('profiles')
         .select('id')
-        .eq('id', data.user.id) // Use data.user.id directly from API response
+        .eq('id', data.user.id)
         .single();
 
       if (profile) {
-        // User exists -> Login Complete
         onClose();
         window.location.reload(); 
       } else {
-        // User is new -> Move to Registration Form
         setStep("REGISTER");
       }
 
     } catch (err: any) {
-      console.error(err);
       setError(err.message || "Login failed");
     } finally {
       setLoading(false);
     }
   };
 
-  // 3. Complete Registration (Create Profile)
+  // 4. Complete Registration
   const handleCompleteRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -106,15 +126,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
       if (!user) throw new Error("No authenticated user found");
 
-      // Insert into profiles table
       const { error: dbError } = await supabase
         .from('profiles')
         .insert({
           id: user.id,
-          email: email, // Pre-filled from previous steps
+          email: email,
           full_name: fullName,
           mobile_number: phone,
           updated_at: new Date().toISOString(),
@@ -122,7 +140,6 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
       if (dbError) throw dbError;
 
-      // Success
       onClose();
       window.location.reload();
 
@@ -133,7 +150,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     }
   };
 
-  // Helper to reset modal when closed
+  // Helper to reset
   const handleClose = () => {
     setStep('EMAIL');
     setError("");
@@ -147,14 +164,12 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
-        {/* Backdrop */}
         <motion.div 
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onClick={handleClose}
           className="absolute inset-0 bg-[#0a0a0a]/90 backdrop-blur-md"
         />
 
-        {/* Modal Content */}
         <motion.div 
           initial={{ scale: 0.98, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.98, opacity: 0 }}
           className="relative w-full max-w-[440px] bg-white shadow-2xl overflow-hidden rounded-sm"
@@ -164,7 +179,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           </button>
 
           <div className="p-10 lg:p-14">
-            <div className="mb-10">
+            <div className="mb-8">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-400 mb-2">Brownsugar</h2>
               <h1 className="text-3xl font-light tracking-tight text-zinc-900 italic lowercase">
                 {step === 'REGISTER' ? 'finish setup' : step === 'OTP' ? 'verification' : 'member login'}
@@ -177,6 +192,48 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
               </div>
             )}
 
+            {/* --- GOOGLE BUTTON (Only visible on Step 1) --- */}
+            {step === 'EMAIL' && (
+              <div className="mb-8">
+                <button
+                  onClick={handleGoogleLogin}
+                  className="relative w-full flex items-center justify-center gap-3 bg-white border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 transition-all py-4 group"
+                >
+                   {/* Google SVG Logo */}
+                   <svg className="w-5 h-5" viewBox="0 0 24 24">
+                    <path
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                      fill="#4285F4"
+                    />
+                    <path
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      fill="#34A853"
+                    />
+                    <path
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                      fill="#FBBC05"
+                    />
+                    <path
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                      fill="#EA4335"
+                    />
+                  </svg>
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-600 group-hover:text-black">
+                    Continue with Google
+                  </span>
+                </button>
+                
+                <div className="relative flex items-center justify-center mt-8">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-zinc-100"></div>
+                  </div>
+                  <div className="relative bg-white px-4">
+                    <span className="text-[9px] font-black uppercase text-zinc-300 tracking-widest">Or login with email</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <form
               onSubmit={
                 step === "EMAIL" ? handleEmailLogin : 
@@ -185,7 +242,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
               }
               className="space-y-6"
             >
-              {/* STEP 1 & 2: EMAIL (Always visible but disabled in REGISTER) */}
+              {/* EMAIL FIELD */}
               <div className="border-b border-zinc-100">
                 <label className="text-[9px] font-black uppercase text-zinc-400">
                   Email
@@ -193,14 +250,14 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 <input
                   type="email"
                   value={email}
-                  disabled={step !== "EMAIL"} // Lock email after first step
+                  disabled={step !== "EMAIL"} 
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50 disabled:cursor-not-allowed text-zinc-800"
+                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50 text-zinc-800"
                 />
               </div>
 
-              {/* STEP 2: OTP */}
+              {/* OTP FIELD */}
               {step === "OTP" && (
                 <div className="border-b border-zinc-100 animate-in fade-in slide-in-from-bottom-2">
                   <label className="text-[9px] font-black uppercase text-zinc-400">
@@ -218,7 +275,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 </div>
               )}
 
-              {/* STEP 3: REGISTRATION DETAILS */}
+              {/* REGISTER FIELDS */}
               {step === "REGISTER" && (
                 <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                   <div className="border-b border-zinc-100">
