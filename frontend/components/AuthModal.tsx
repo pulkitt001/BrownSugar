@@ -316,7 +316,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   ? "VERIFY & LOGIN"
                   : "COMPLETE SIGNUP"}
               </button>
-            </form>
+             </form>
           </div>
         </motion.div>
       </div>
