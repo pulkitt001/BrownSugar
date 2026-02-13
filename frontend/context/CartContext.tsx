@@ -59,9 +59,20 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const updateQuantity = (slug: string, delta: number) => {
-    setCartItems(prev => prev.map(item => 
-      item.slug === slug ? { ...item, quantity: Math.max(1, item.quantity + delta) } : item
-    ));
+    setCartItems(prev =>
+      prev.flatMap(item => {
+        if (item.slug !== slug) return [item];
+
+        const nextQty = item.quantity + delta;
+
+        // 🔹 If quantity would drop below 1, remove item from cart entirely
+        if (nextQty < 1) {
+          return [];
+        }
+
+        return [{ ...item, quantity: nextQty }];
+      })
+    );
   };
 
   const removeFromCart = (slug: string) => {
