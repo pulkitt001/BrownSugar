@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
-import Link from "next/link"; // 🔹 ADDED THIS IMPORT
+import Link from "next/link";
 import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
 import { products } from "@/data/products";
@@ -10,25 +10,28 @@ export default function Home() {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
 
-  // 🔹 Future-safe: video story content lives in data, not markup
+  // 🔹 FIXED: Added 'label' property to fix the build error
   const videoStories = [
     {
       src: "/Amez/HBF_vdo.mp4",
       title: "From kitchen ritual to clinical-grade care",
       description:
         "Brown Sugar started as a family recipe, refined with dermatologists to bring slow beauty rituals into your everyday routine.",
+      label: "Brand Story" 
     },
     {
       src: "/Amez/KFK_vdo.mp4",
       title: "Real skin. Real textures. Real results.",
       description:
         "We formulate for acne, pigmentation, and sensitivity with actives that respect your barrier — no filters, no unrealistic promises.",
+      label: "Campaign"
     },
     {
       src: "/Amez/SVC_vdo.mp4",
       title: "Ingredients you can actually pronounce",
       description:
         "Each formula balances science-backed actives with nourishing botanicals, so your skin gets the best of both worlds.",
+      label: "Process"
     }
   ];
 
@@ -60,7 +63,6 @@ export default function Home() {
 
       <section className="relative py-16 px-4 md:px-10 max-w-[1440px] mx-auto">
         <div className="mb-10 text-center">
-          {/* 🔹 Updated typography to match your preference for non-capitalized looks */}
           <h2 className="text-[20px] font-black tracking-tighter uppercase">
             Best Sellers
           </h2>
@@ -125,7 +127,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 🔹 CONCERN SECTION (placeholder for future filter-based content) */}
+      {/* 🔹 CONCERN SECTION */}
       <section className="bg-[#FAF7F2] border-y border-zinc-200 py-16 px-4 md:px-10 mt-4">
         <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center gap-10">
           <div className="md:w-1/2">
@@ -176,7 +178,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 🔹 VIDEO STORIES SECTION (dynamic, card-style zig-zag layout) */}
+      {/* 🔹 VIDEO STORIES SECTION */}
       <section className="bg-black text-white py-20 overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-4 md:px-10">
           <div className="mb-20 text-center md:text-left">
@@ -213,7 +215,7 @@ export default function Home() {
                     {/* Minimalist Play Icon purely for aesthetic */}
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
                       <div className="w-16 h-16 border border-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
-                         <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[12px] border-l-white border-b-[8px] border-b-transparent ml-1" />
+                          <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[12px] border-l-white border-b-[8px] border-b-transparent ml-1" />
                       </div>
                     </div>
                   </div>
