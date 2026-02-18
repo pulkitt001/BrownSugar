@@ -42,13 +42,15 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   // 🔹 Protected Routes Logic
-  const isProtectedRoute = request.nextUrl.pathname.startsWith('/profile') || 
-                         request.nextUrl.pathname.startsWith('/checkout')
+  const isProtectedRoute = request.nextUrl.pathname.startsWith('/profile') ||
+    request.nextUrl.pathname.startsWith('/checkout') ||
+    request.nextUrl.pathname.startsWith('/orders')
 
   if (!user && isProtectedRoute) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    url.searchParams.set('redirect', request.nextUrl.pathname)
+    url.pathname = '/'
+    url.searchParams.set('openAuth', 'true')
+    url.searchParams.set('next', request.nextUrl.pathname)
     return NextResponse.redirect(url)
   }
 

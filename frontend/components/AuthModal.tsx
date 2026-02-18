@@ -8,11 +8,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialStep?: AuthStep;
+  initialEmail?: string;
+  initialName?: string;
 }
 
 type AuthStep = 'EMAIL' | 'OTP' | 'REGISTER';
 
-export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, initialName }: AuthModalProps) {
   const [step, setStep] = useState<AuthStep>('EMAIL');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -20,10 +23,34 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   // Form State
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
-  
+
   // Registration State
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+
+  // Initialize from props
+  React.useEffect(() => {
+    if (isOpen && initialStep) {
+      setStep(initialStep);
+    }
+    if (isOpen && initialEmail) {
+      setEmail(initialEmail);
+    }
+    if (isOpen && initialName) {
+      setFullName(initialName);
+    }
+
+    // Check for auth error from URL
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get('error');
+    if (isOpen && authError === 'auth_code_error') {
+      setError("Authentication failed. Please try again.");
+    }
+
+    if (!isOpen) {
+      // Optional: Reset when closed, or handle via existing handleClose
+    }
+  }, [isOpen, initialStep, initialEmail, initialName]);
 
   if (!isOpen) return null;
 
@@ -33,13 +60,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const handleGoogleLogin = async () => {
     setLoading(true);
     setError("");
-    
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        // This ensures the user comes back to http://localhost:3000/auth/callback
+        // This ensures the user comes back to http://localhost:3000/api/auth/callback
         // which triggers the route.ts file we created in Step 3
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/api/auth/callback`,
         queryParams: {
           access_type: 'offline',
           prompt: 'consent',
@@ -69,7 +96,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to send OTP");
 
-      setStep("OTP"); 
+      setStep("OTP");
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -106,7 +133,14 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
       if (profile) {
         onClose();
-        window.location.reload(); 
+        onClose();
+        const next = sessionStorage.getItem('redirectAfterLogin');
+        if (next) {
+          sessionStorage.removeItem('redirectAfterLogin');
+          window.location.href = next;
+        } else {
+          window.location.reload();
+        }
       } else {
         setStep("REGISTER");
       }
@@ -141,7 +175,14 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
       if (dbError) throw dbError;
 
       onClose();
-      window.location.reload();
+      onClose();
+      const next = sessionStorage.getItem('redirectAfterLogin');
+      if (next) {
+        sessionStorage.removeItem('redirectAfterLogin');
+        window.location.href = next;
+      } else {
+        window.location.reload();
+      }
 
     } catch (err: any) {
       setError(err.message || "Failed to save profile");
@@ -164,13 +205,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onClick={handleClose}
           className="absolute inset-0 bg-[#0a0a0a]/90 backdrop-blur-md"
         />
 
-        <motion.div 
+        <motion.div
           initial={{ scale: 0.98, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.98, opacity: 0 }}
           className="relative w-full max-w-[440px] bg-white shadow-2xl overflow-hidden rounded-sm"
         >
@@ -199,8 +240,8 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   onClick={handleGoogleLogin}
                   className="relative w-full flex items-center justify-center gap-3 bg-white border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 transition-all py-4 group"
                 >
-                   {/* Google SVG Logo */}
-                   <svg className="w-5 h-5" viewBox="0 0 24 24">
+                  {/* Google SVG Logo */}
+                  <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                       fill="#4285F4"
@@ -222,7 +263,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     Continue with Google
                   </span>
                 </button>
-                
+
                 <div className="relative flex items-center justify-center mt-8">
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-zinc-100"></div>
@@ -236,9 +277,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
             <form
               onSubmit={
-                step === "EMAIL" ? handleEmailLogin : 
-                step === "OTP" ? handleVerifyOtp : 
-                handleCompleteRegistration
+                step === "EMAIL" ? handleEmailLogin :
+                  step === "OTP" ? handleVerifyOtp :
+                    handleCompleteRegistration
               }
               className="space-y-6"
             >
@@ -250,7 +291,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 <input
                   type="email"
                   value={email}
-                  disabled={step !== "EMAIL"} 
+                  disabled={step !== "EMAIL"}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50 text-zinc-800"
@@ -311,12 +352,12 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 {loading
                   ? "PLEASE WAIT..."
                   : step === "EMAIL"
-                  ? "SEND OTP"
-                  : step === "OTP"
-                  ? "VERIFY & LOGIN"
-                  : "COMPLETE SIGNUP"}
+                    ? "SEND OTP"
+                    : step === "OTP"
+                      ? "VERIFY & LOGIN"
+                      : "COMPLETE SIGNUP"}
               </button>
-             </form>
+            </form>
           </div>
         </motion.div>
       </div>

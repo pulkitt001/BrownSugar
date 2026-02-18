@@ -59,18 +59,18 @@ export default function HeroSlider() {
   return (
     <section className="relative w-full bg-white pt-16 md:pt-20 overflow-hidden">
       {/* Container aligned with Navbar Content (1440px) */}
-      <div className="max-w-[1440px] mx-auto px-4 md:px-8 group">
-        <div className="relative w-full aspect-[3/1] overflow-hidden rounded-sm bg-zinc-100">
-          
+      <div className="w-full group">
+        <div className="relative w-full aspect-[3/1] overflow-hidden bg-zinc-100">
+
           {/* SLIDER TRACK */}
-          <div 
+          <div
             className={`flex w-full h-full ${isTransitioning ? "transition-transform duration-700 ease-in-out" : ""}`}
             style={{ transform: `translateX(-${current * 100}%)` }}
           >
             {slidesWithClone.map((slide, index) => (
               <div key={index} className="relative w-full h-full flex-shrink-0">
                 <Image
-                  src={slide.image} 
+                  src={slide.image}
                   alt={`Banner ${index + 1}`}
                   fill
                   priority={index === 0}
@@ -82,21 +82,21 @@ export default function HeroSlider() {
           </div>
 
           {/* 🔹 LEFT BUTTON */}
-          <button 
+          <button
             onClick={prevSlide}
             className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-white"
             aria-label="Previous slide"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
           </button>
 
           {/* 🔹 RIGHT BUTTON */}
-          <button 
+          <button
             onClick={nextSlide}
             className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-white"
             aria-label="Next slide"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
           </button>
 
           {/* NAVIGATION DOTS */}
@@ -111,9 +111,8 @@ export default function HeroSlider() {
                     setCurrent(index);
                     startSlider();
                   }}
-                  className={`h-[2px] transition-all duration-500 ${
-                    isActive ? "w-10 bg-black" : "w-3 bg-black/20"
-                  }`}
+                  className={`h-[2px] transition-all duration-500 ${isActive ? "w-10 bg-black" : "w-3 bg-black/20"
+                    }`}
                 />
               );
             })}

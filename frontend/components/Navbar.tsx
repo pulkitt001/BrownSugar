@@ -3,35 +3,39 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { products } from '@/data/products';
 import { supabase } from '@/lib/supabase';
-import AuthModal from './AuthModal'; 
+import AuthModal from './AuthModal';
 
 const Navbar = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { cartCount } = useCart();
 
   const navItems = [
     { name: 'Home', href: '/' },
     { name: 'Best Sellers', href: '/#best-sellers' },
-    { name: 'Concerns', href: '/concerns' },
+    { name: 'Concerns', href: '/#concerns' },
     { name: 'About Us', href: '/about' },
   ];
-  
+
   // 🔹 SEARCH STATES
   // Removed isSearchOpen toggling since it's now static
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
-  
+
   // 🔹 AUTH & PROFILE STATES
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isAuthOpen, setIsAuthOpen] = useState(false); 
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [profileName, setProfileName] = useState<string>("");
+  const [authInitialStep, setAuthInitialStep] = useState<'EMAIL' | 'OTP' | 'REGISTER'>('EMAIL');
+  const [authInitialEmail, setAuthInitialEmail] = useState("");
+  const [authInitialName, setAuthInitialName] = useState("");
 
   // 🔹 MOBILE UI STATES
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -40,7 +44,7 @@ const Navbar = () => {
   // 🔹 LIVE SEARCH LOGIC
   useEffect(() => {
     if (searchQuery.trim().length > 0) {
-      const filtered = products.filter(p => 
+      const filtered = products.filter(p =>
         p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.concern?.toLowerCase().includes(searchQuery.toLowerCase())
       ).slice(0, 5);
@@ -78,6 +82,17 @@ const Navbar = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  // 🔹 HANDLE LOGIN REDIRECTS (from Middleware)
+  useEffect(() => {
+    if (searchParams.get('openAuth') === 'true') {
+      setIsAuthOpen(true);
+      const next = searchParams.get('next');
+      if (next) {
+        sessionStorage.setItem('redirectAfterLogin', next);
+      }
+    }
+  }, [searchParams]);
+
   // 🔹 FETCH PROFILE NAME (for mobile sidebar footer)
   useEffect(() => {
     const fetchProfileName = async () => {
@@ -87,11 +102,25 @@ const Navbar = () => {
       }
 
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('profiles')
           .select('full_name,email')
           .eq('id', user.id)
           .single();
+
+        if (error || !data) {
+          // User logged in but no profile -> Trigger Registration
+          setAuthInitialStep('REGISTER');
+          setAuthInitialEmail(user.email || "");
+
+          // Try to get name from metadata
+          const metaName = user.user_metadata?.full_name || user.user_metadata?.name || "";
+          setAuthInitialName(metaName);
+
+          setIsAuthOpen(true);
+          setProfileName(user.email || "");
+          return;
+        }
 
         const fullName = (data as any)?.full_name?.trim?.() || "";
         const email = (data as any)?.email?.trim?.() || user?.email || "";
@@ -146,7 +175,7 @@ const Navbar = () => {
     <>
       <nav className="fixed top-0 w-full bg-white z-[100] border-b border-gray-100 font-sans">
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 h-20 md:h-24 flex items-center justify-between relative">
-          
+
           {/* 1. LEFT: MOBILE HAMBURGER + LOGO */}
           <div className="flex items-center gap-2 md:gap-0 z-20 shrink-0">
             <button
@@ -178,13 +207,13 @@ const Navbar = () => {
           {/* 2. CENTER: NAVIGATION TABS */}
           <div className="hidden lg:flex items-center  gap-10 absolute  left-1/2 right-1/15  top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
             {navItems.map((item) => (
-                <Link 
-                    key={item.name}
-                    href={item.href} 
-                    className="text-[16px] font-medium tracking-[0.15em] text-zinc-900 hover:text-zinc-500 transition-colors whitespace-nowrap"
-                >
-                    {item.name}
-                </Link>
+              <Link
+                key={item.name}
+                href={item.href}
+                className="text-[16px] font-medium tracking-[0.15em] text-zinc-900 hover:text-zinc-500 transition-colors whitespace-nowrap"
+              >
+                {item.name}
+              </Link>
             ))}
           </div>
 
@@ -242,8 +271,8 @@ const Navbar = () => {
                     <div className="bg-white border border-gray-100 shadow-xl py-4 flex flex-col animate-in fade-in slide-in-from-top-1">
                       <p className="text-[9px] text-gray-400 uppercase font-black px-4 mb-2 tracking-widest border-b pb-2">My Account</p>
                       <Link onClick={() => setIsProfileOpen(false)} href="/profile" className="text-[11px] font-bold uppercase tracking-widest hover:bg-gray-50 px-4 py-3 transition-colors">Profile Details</Link>
-                      <Link onClick={() => setIsProfileOpen(false)} href="/profile/orders" className="text-[11px] font-bold uppercase tracking-widest hover:bg-gray-50 px-4 py-3 transition-colors">My Orders</Link>
-                      <button 
+                      <Link onClick={() => setIsProfileOpen(false)} href="/orders" className="text-[11px] font-bold uppercase tracking-widest hover:bg-gray-50 px-4 py-3 transition-colors">My Orders</Link>
+                      <button
                         onClick={handleLogout}
                         className="text-[11px] font-bold uppercase tracking-widest text-red-500 hover:bg-gray-50 px-4 py-3 text-left transition-colors mt-2 border-t border-gray-50 pt-4"
                       >
@@ -268,17 +297,17 @@ const Navbar = () => {
                 )}
               </Link>
             </div>
-            
+
             {/* SEARCH TAB (Desktop/Tablet) */}
             <div ref={searchRef} className="relative hidden md:block">
               <div className="flex items-center bg-gray-50 rounded-full px-3 py-2 w-[180px] md:w-[240px] border border-transparent focus-within:border-gray-200 transition-all">
-                 <div className="text-black-400 shrink-0">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                 </div>
-                 <input 
-                  type="text" 
-                  placeholder="Search..." 
-                  className="bg-transparent border-none outline-none ml-2 text-[12px] w-full font-medium tracking-wide placeholder:text-gray-400 text-zinc-900" 
+                <div className="text-black-400 shrink-0">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search..."
+                  className="bg-transparent border-none outline-none ml-2 text-[12px] w-full font-medium tracking-wide placeholder:text-gray-400 text-zinc-900"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -289,8 +318,8 @@ const Navbar = () => {
                 <div className="absolute right-0 mt-2 w-[300px] md:w-[340px] bg-white border border-gray-100 shadow-2xl z-[120] py-2 animate-in fade-in slide-in-from-top-2 rounded-sm">
                   {searchResults.length > 0 ? (
                     searchResults.map((product) => (
-                      <Link 
-                        key={product.slug} 
+                      <Link
+                        key={product.slug}
                         href={`/product/${product.slug}`}
                         onClick={() => setSearchQuery("")}
                         className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors group"
@@ -314,16 +343,16 @@ const Navbar = () => {
             </div>
 
             <div className="hidden md:flex items-center gap-3 md:gap-5 border-l border-gray-100 pl-3 md:pl-6 h-8">
-              
+
               {/* 🔹 AUTH SECTION */}
-              <div 
+              <div
                 className="relative"
                 onMouseEnter={() => user && setIsProfileOpen(true)}
                 onMouseLeave={() => setIsProfileOpen(false)}
               >
                 {user ? (
                   /* 🔹 LOGGED IN: Filled Icon */
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setIsProfileOpen((v) => !v)}
                     className="flex items-center justify-center p-0.5 rounded-full border-2 border-transparent hover:border-black transition-all cursor-pointer"
@@ -337,7 +366,7 @@ const Navbar = () => {
                   </button>
                 ) : (
                   /* 🔹 LOGGED OUT: Outline Icon */
-                  <button 
+                  <button
                     onClick={() => setIsAuthOpen(true)}
                     className="text-black p-1 hover:opacity-60 transition-opacity"
                     aria-label="Login Account"
@@ -355,8 +384,8 @@ const Navbar = () => {
                     <div className="bg-white border border-gray-100 shadow-xl py-4 flex flex-col animate-in fade-in slide-in-from-top-1">
                       <p className="text-[9px] text-gray-400 uppercase font-black px-4 mb-2 tracking-widest border-b pb-2">My Account</p>
                       <Link onClick={() => setIsProfileOpen(false)} href="/profile" className="text-[11px] font-bold uppercase tracking-widest hover:bg-gray-50 px-4 py-3 transition-colors">Profile Details</Link>
-                      <Link onClick={() => setIsProfileOpen(false)} href="/profile/orders" className="text-[11px] font-bold uppercase tracking-widest hover:bg-gray-50 px-4 py-3 transition-colors">My Orders</Link>
-                      <button 
+                      <Link onClick={() => setIsProfileOpen(false)} href="/orders" className="text-[11px] font-bold uppercase tracking-widest hover:bg-gray-50 px-4 py-3 transition-colors">My Orders</Link>
+                      <button
                         onClick={handleLogout}
                         className="text-[11px] font-bold uppercase tracking-widest text-red-500 hover:bg-gray-50 px-4 py-3 text-left transition-colors mt-2 border-t border-gray-50 pt-4"
                       >
@@ -529,7 +558,23 @@ const Navbar = () => {
       )}
 
       {/* 🔹 AUTH MODAL COMPONENT */}
-      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => {
+          setIsAuthOpen(false);
+          setAuthInitialStep('EMAIL'); // Reset on close
+          setAuthInitialEmail("");
+          setAuthInitialName("");
+        }}
+        initialStep={authInitialStep}
+        initialEmail={authInitialEmail}
+        initialName={authInitialName}
+      />
+      {/* setAuthInitialEmail("");
+        }}
+      initialStep={authInitialStep}
+      initialEmail={authInitialEmail}
+      /> */}
     </>
   );
 };

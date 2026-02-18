@@ -58,7 +58,7 @@ export default function Home() {
     <>
       <HeroSlider />
 
-      <section className="relative py-16 px-4 md:px-10 max-w-[1440px] mx-auto">
+      <section id="best-sellers" className="relative py-16 px-4 md:px-10 max-w-[1440px] mx-auto scroll-mt-28">
         <div className="mb-10 text-center">
           {/* 🔹 Updated typography to match your preference for non-capitalized looks */}
           <h2 className="text-[20px] font-black tracking-tighter uppercase">
@@ -126,7 +126,7 @@ export default function Home() {
       </section>
 
       {/* 🔹 CONCERN SECTION (placeholder for future filter-based content) */}
-      <section className="bg-[#FAF7F2] border-y border-zinc-200 py-16 px-4 md:px-10 mt-4">
+      <section id="concerns" className="bg-[#FAF7F2] border-y border-zinc-200 py-16 px-4 md:px-10 mt-4 scroll-mt-28">
         <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center gap-10">
           <div className="md:w-1/2">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-400">
@@ -190,9 +190,8 @@ export default function Home() {
               return (
                 <div
                   key={index}
-                  className={`flex flex-col items-center gap-10 md:gap-20 ${
-                    isReversed ? "md:flex-row-reverse" : "md:flex-row"
-                  }`}
+                  className={`flex flex-col items-center gap-10 md:gap-20 ${isReversed ? "md:flex-row-reverse" : "md:flex-row"
+                    }`}
                 >
                   {/* Video Block (Wide Aspect) */}
                   <div className="w-full md:w-[60%] aspect-video bg-zinc-900 relative group overflow-hidden">
@@ -213,7 +212,7 @@ export default function Home() {
                     {/* Minimalist Play Icon purely for aesthetic */}
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
                       <div className="w-16 h-16 border border-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
-                         <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[12px] border-l-white border-b-[8px] border-b-transparent ml-1" />
+                        <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[12px] border-l-white border-b-[8px] border-b-transparent ml-1" />
                       </div>
                     </div>
                   </div>

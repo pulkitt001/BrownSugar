@@ -6,11 +6,11 @@ import { useCart } from '@/context/CartContext';
 
 export default function CheckoutPage() {
   const router = useRouter();
-  
+
   // 🔹 Destructuring cartItems and cartTotal to match your Context
   // const { cartItems, cartTotal, clearCart } = useCart(); 
   const { cartItems = [], cartTotal = 0, clearCart } = useCart() as any;
-  
+
   const [loading, setLoading] = useState(true);
   const [payLoading, setPayLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -20,7 +20,7 @@ export default function CheckoutPage() {
     const initializeCheckout = async () => {
       // 1. Check Session
       const { data: { session } } = await supabase.auth.getSession();
-      
+
       if (!session) {
         // If no session, redirect to login with this page as the target
         router.push('/login?redirect=/checkout');
@@ -77,11 +77,11 @@ export default function CheckoutPage() {
       //   headers: { "Content-Type": "application/json" },
       //   body: JSON.stringify({ amount: cartTotal }), 
       // });
-      const res = await fetch("/api/checkout/create-order", {
+      const res = await fetch("/api/razorpay/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // 🔹 Ensure cartTotal is passed as a valid number
-        body: JSON.stringify({ amount: Number(cartTotal) }), 
+        body: JSON.stringify({ amount: Number(cartTotal) }),
       });
 
       const orderData = await res.json();
@@ -103,17 +103,18 @@ export default function CheckoutPage() {
             razorpay_order_id: response.razorpay_order_id,
             razorpay_payment_id: response.razorpay_payment_id,
             amount: cartTotal,
+            currency: 'INR', // Added currency field
             status: 'paid',
             items: cartItems // Save snapshot of items
           });
 
           if (!error) {
             // Clear the cart globally and go to success page
-            if (clearCart) clearCart(); 
-            router.push('/profile/orders?success=true');
+            if (clearCart) clearCart();
+            router.push('/orders?success=true');
           } else {
             console.error("Database Error:", error.message);
-            alert("Payment recorded, but failed to update order history.");
+            alert("Payment recorded, but failed to update order history: " + error.message);
           }
         },
         prefill: {
@@ -144,7 +145,7 @@ export default function CheckoutPage() {
   return (
     <div className="max-w-[1440px] mx-auto px-6 py-32 bg-white">
       <h1 className="text-4xl font-black uppercase tracking-tighter mb-16">Checkout</h1>
-      
+
       <div className="grid lg:grid-cols-12 gap-16">
         {/* LEFT: SHIPPING & PAYMENT */}
         <div className="lg:col-span-7 space-y-12">
@@ -160,7 +161,7 @@ export default function CheckoutPage() {
               ) : (
                 <p className="text-sm italic text-red-500">Address not found. Please update your profile.</p>
               )}
-              <button 
+              <button
                 onClick={() => router.push('/profile')}
                 className="text-[9px] font-black uppercase border-b border-black mt-4 hover:opacity-50 transition-all"
               >
@@ -173,7 +174,7 @@ export default function CheckoutPage() {
             <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-zinc-400">02. Payment Method</h2>
             <div className="p-8 bg-zinc-50 rounded-sm">
               <p className="text-xs font-bold uppercase tracking-tight mb-6">Razorpay Secure (UPI, Cards, NetBanking)</p>
-              <button 
+              <button
                 onClick={handlePayment}
                 disabled={payLoading || !cartItems?.length}
                 className="w-full bg-black text-white py-5 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-900 transition-all disabled:bg-zinc-300"
@@ -199,12 +200,12 @@ export default function CheckoutPage() {
                   <p className="text-xs font-black">₹{item.price * item.quantity}</p>
                 </div>
               ))}
-              
+
               {!cartItems?.length && (
                 <p className="text-[10px] uppercase font-bold text-zinc-400">Your cart is currently empty</p>
               )}
             </div>
-            
+
             <div className="space-y-4">
               <div className="flex justify-between text-xs font-bold uppercase text-zinc-500">
                 <span>Shipping</span>
