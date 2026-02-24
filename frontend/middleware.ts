@@ -39,7 +39,23 @@ export async function middleware(request: NextRequest) {
   )
 
   // 🔹 Refresh session
-  const { data: { user } } = await supabase.auth.getUser()
+  let user = null
+  try {
+    const { data } = await supabase.auth.getUser()
+    user = data.user
+  } catch (error) {
+    console.error("Middleware Auth Error:", error)
+    // Clear the invalid cookies to prevent infinite loop
+    const allCookies = request.cookies.getAll()
+    allCookies.forEach(cookie => {
+      if (cookie.name.startsWith('sb-')) { // Supabase cookies usually start with sb-
+        request.cookies.delete(cookie.name)
+        response.cookies.delete(cookie.name)
+      }
+    })
+    // Force usage of empty user
+    user = null
+  }
 
   // 🔹 Protected Routes Logic
   const isProtectedRoute = request.nextUrl.pathname.startsWith('/profile') ||

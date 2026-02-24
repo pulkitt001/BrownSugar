@@ -60,7 +60,7 @@ export default function HeroSlider() {
     <section className="relative w-full bg-white pt-16 md:pt-20 overflow-hidden">
       {/* Container aligned with Navbar Content (1440px) */}
       <div className="w-full group">
-        <div className="relative w-full aspect-[3/1] overflow-hidden bg-zinc-100">
+        <div className="relative w-full aspect-[3/1] overflow-hidden bg-gray-100">
 
           {/* SLIDER TRACK */}
           <div

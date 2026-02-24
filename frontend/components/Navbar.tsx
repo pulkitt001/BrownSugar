@@ -210,7 +210,7 @@ const Navbar = () => {
               <Link
                 key={item.name}
                 href={item.href}
-                className="text-[16px] font-medium tracking-[0.15em] text-zinc-900 hover:text-zinc-500 transition-colors whitespace-nowrap"
+                className="text-[16px] font-medium tracking-[0.15em] text-black hover:text-gray-500 transition-colors whitespace-nowrap"
               >
                 {item.name}
               </Link>
@@ -307,7 +307,7 @@ const Navbar = () => {
                 <input
                   type="text"
                   placeholder="Search..."
-                  className="bg-transparent border-none outline-none ml-2 text-[12px] w-full font-medium tracking-wide placeholder:text-gray-400 text-zinc-900"
+                  className="bg-transparent border-none outline-none ml-2 text-[12px] w-full font-medium tracking-wide placeholder:text-gray-400 text-black"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -328,7 +328,7 @@ const Navbar = () => {
                           <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
                         </div>
                         <div className="flex flex-col">
-                          <p className="text-[11px] font-bold uppercase leading-tight group-hover:underline text-zinc-900">{product.name}</p>
+                          <p className="text-[11px] font-bold uppercase leading-tight group-hover:underline text-black">{product.name}</p>
                           <p className="text-[10px] text-gray-500 font-medium uppercase mt-1">₹{product.price}</p>
                         </div>
                       </Link>
@@ -444,7 +444,7 @@ const Navbar = () => {
                   ref={mobileSearchInputRef}
                   type="text"
                   placeholder="Search..."
-                  className="bg-transparent border-none outline-none ml-2 text-[13px] w-full font-medium tracking-wide placeholder:text-gray-400 text-zinc-900"
+                  className="bg-transparent border-none outline-none ml-2 text-[13px] w-full font-medium tracking-wide placeholder:text-gray-400 text-black"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -468,7 +468,7 @@ const Navbar = () => {
                           <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
                         </div>
                         <div className="flex flex-col">
-                          <p className="text-[11px] font-bold uppercase leading-tight group-hover:underline text-zinc-900">{product.name}</p>
+                          <p className="text-[11px] font-bold uppercase leading-tight group-hover:underline text-black">{product.name}</p>
                           <p className="text-[10px] text-gray-500 font-medium uppercase mt-1">₹{product.price}</p>
                         </div>
                       </Link>
@@ -497,7 +497,7 @@ const Navbar = () => {
 
           <aside className="absolute left-0 top-0 h-full w-[82vw] max-w-[340px] bg-white shadow-2xl border-r border-gray-100 flex flex-col">
             <div className="h-20 px-4 flex items-center justify-between border-b border-gray-100">
-              <p className="text-[10px] font-black uppercase tracking-[0.35em] text-zinc-400">Menu</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.35em] text-gray-400">Menu</p>
               <button
                 type="button"
                 className="p-2 -mr-2 text-black hover:opacity-60 transition-opacity"
@@ -517,10 +517,10 @@ const Navbar = () => {
                   key={item.name}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-between px-4 py-4 text-[12px] font-bold uppercase tracking-widest text-zinc-800 hover:bg-gray-50 transition-colors"
+                  className="flex items-center justify-between px-4 py-4 text-[12px] font-bold uppercase tracking-widest text-gray-800 hover:bg-gray-50 transition-colors"
                 >
                   <span>{item.name}</span>
-                  <span className="text-zinc-300">→</span>
+                  <span className="text-gray-300">→</span>
                 </Link>
               ))}
             </nav>
@@ -529,8 +529,8 @@ const Navbar = () => {
               {user ? (
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400">Logged in as</p>
-                    <p className="text-[12px] font-bold text-zinc-900 truncate">{accountLabel}</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-gray-400">Logged in as</p>
+                    <p className="text-[12px] font-bold text-black truncate">{accountLabel}</p>
                   </div>
                   <button
                     type="button"
@@ -547,7 +547,7 @@ const Navbar = () => {
                     setIsMobileMenuOpen(false);
                     setIsAuthOpen(true);
                   }}
-                  className="w-full bg-black text-white py-4 text-[10px] font-black uppercase tracking-[0.25em] hover:bg-zinc-800 transition-colors"
+                  className="w-full bg-black text-white py-4 text-[10px] font-black uppercase tracking-[0.25em] hover:bg-gray-800 transition-colors"
                 >
                   Login / Sign up
                 </button>

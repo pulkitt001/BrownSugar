@@ -44,7 +44,7 @@ export default function ProductCard({
 
   return (
     <div className="w-full bg-white border border-gray-200 flex flex-col h-full overflow-hidden snap-start hover:shadow-md transition-shadow">
-      
+
       {/* IMAGE SECTION */}
       <div className="relative group w-full aspect-[4/5] bg-[#FBFBFB] overflow-hidden border-b border-gray-100">
         <Link href={`/product/${slug}`} className="block h-full">
@@ -66,9 +66,8 @@ export default function ProductCard({
                     {images.map((_, dotIdx) => (
                       <span
                         key={dotIdx}
-                        className={`h-1 w-1 rounded-full transition-all ${
-                          dotIdx === currentIdx ? "bg-black w-3" : "bg-gray-300"
-                        }`}
+                        className={`h-1 w-1 rounded-full transition-all ${dotIdx === currentIdx ? "bg-black w-3" : "bg-gray-300"
+                          }`}
                       />
                     ))}
                   </div>
@@ -103,11 +102,11 @@ export default function ProductCard({
       {/* TEXT SECTION */}
       <div className="flex flex-col flex-grow">
         <div className="px-4 pt-4">
-          <h3 className="text-[14px] font-semibold text-gray-900 leading-tight line-clamp-2 min-h-[40px]">
+          <h3 className="text-[12px] font-semibold text-gray-900 leading-tight line-clamp-2 min-h-[40px]">
             {name}
             <p className="mt-1 text-[12px] text-gray-500 line-clamp-1">{concern}</p>
           </h3>
-          
+
           <div className="flex items-center gap-1 mt-1">
             <div className="flex items-center">
               {[...Array(5)].map((_, i) => (
@@ -132,37 +131,37 @@ export default function ProductCard({
           {isInCart ? (
             <>
               {/* Quantity Selector (Left 1/3) */}
-              <div className="flex w-1/3 items-center justify-between bg-zinc-100 border-r border-black">
-                <button 
+              <div className="flex w-1/3 items-center justify-between bg-gray-100 border-r border-black">
+                <button
                   onClick={() => updateQuantity(slug, -1)}
-                  className="flex-1 h-full flex items-center justify-center hover:bg-zinc-200 transition-colors text-lg"
+                  className="flex-1 h-full flex items-center justify-center hover:bg-gray-200 transition-colors text-lg"
                 >
                   −
                 </button>
                 <span className="font-bold text-[12px]">{cartItem.quantity}</span>
-                <button 
+                <button
                   onClick={() => updateQuantity(slug, 1)}
-                  className="flex-1 h-full flex items-center justify-center hover:bg-zinc-200 transition-colors text-lg"
+                  className="flex-1 h-full flex items-center justify-center hover:bg-gray-200 transition-colors text-lg"
                 >
                   +
                 </button>
               </div>
               {/* Go to Cart / Added Info (Right 2/3) */}
-              <Link 
+              <Link
                 href="/cart"
-                className="w-2/3 bg-black text-white flex items-center justify-center text-[11px] font-black uppercase tracking-widest hover:bg-zinc-800 transition-all active:scale-95"
+                className="w-2/3 bg-black text-white flex items-center justify-center text-[11px] font-black uppercase tracking-widest hover:bg-gray-800 transition-all active:scale-95"
               >
                 View in Cart
               </Link>
             </>
           ) : (
             /* Main Add to Cart Button (Full Width initially) */
-            <button 
+            <button
               onClick={(e) => {
                 e.preventDefault();
                 addToCart({ slug, name, price, image: images[0] });
               }}
-              className="w-full bg-black text-white flex items-center justify-center text-[11px] font-black uppercase tracking-widest hover:bg-zinc-800 transition-all active:scale-95 transform group-hover/btn:translate-y-[-2px] shadow-[0_4px_0_0_rgba(0,0,0,1)] hover:shadow-none"
+              className="w-full bg-black text-white flex items-center justify-center text-[11px] font-black uppercase tracking-widest hover:bg-gray-800 transition-all active:scale-95 transform group-hover/btn:translate-y-[-2px] shadow-[0_4px_0_0_rgba(0,0,0,1)] hover:shadow-none"
             >
               Add to cart
             </button>

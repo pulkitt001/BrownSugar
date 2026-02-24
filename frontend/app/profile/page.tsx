@@ -118,8 +118,8 @@ export default function ProfilePage() {
         {/* SIDEBAR NAVIGATION */}
         <aside className="w-full lg:w-72">
           <div className="mb-10">
-            <h1 className="text-3xl font-light tracking-tighter italic lowercase text-zinc-900">My Workspace</h1>
-            <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest mt-2">Manage your clinical identity</p>
+            <h1 className="text-3xl font-light tracking-tighter italic lowercase text-black">My Workspace</h1>
+            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-2">Manage your clinical identity</p>
           </div>
 
           <nav className="flex flex-col space-y-1">
@@ -128,7 +128,7 @@ export default function ProfilePage() {
             <NavItem icon={<Package size={16} />} label="Order History" active={activeTab === 'orders'} onClick={() => setActiveTab('orders')} />
             <button
               onClick={async () => { await supabase.auth.signOut(); router.push('/'); }}
-              className="flex items-center gap-4 px-4 py-4 text-[11px] font-bold uppercase tracking-widest text-red-500 hover:bg-red-50 transition-all mt-8 border-t border-zinc-100"
+              className="flex items-center gap-4 px-4 py-4 text-[11px] font-bold uppercase tracking-widest text-red-500 hover:bg-red-50 transition-all mt-8 border-t border-gray-100"
             >
               Sign Out
             </button>
@@ -143,28 +143,28 @@ export default function ProfilePage() {
             <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
               <h2 className="text-sm font-black uppercase tracking-[0.2em] mb-10 border-b pb-4">Identity Verification</h2>
               <div className="grid gap-8">
-                <div className="group border-b border-zinc-100 focus-within:border-black transition-all">
-                  <label className="text-[9px] font-black uppercase text-zinc-400">Full Name</label>
+                <div className="group border-b border-gray-100 focus-within:border-black transition-all">
+                  <label className="text-[9px] font-black uppercase text-gray-400">Full Name</label>
                   <input
                     type="text"
                     value={profile.full_name}
-                    className="w-full py-3 bg-transparent outline-none font-medium text-zinc-800"
+                    className="w-full py-3 bg-transparent outline-none font-medium text-black"
                     onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
                   />
                 </div>
-                <div className="border-b border-zinc-50 opacity-60">
-                  <label className="text-[9px] font-black uppercase text-zinc-300">Verified Email (Static)</label>
-                  <p className="py-3 text-sm text-zinc-400 font-medium italic">{profile.email}</p>
+                <div className="border-b border-gray-50 opacity-60">
+                  <label className="text-[9px] font-black uppercase text-gray-300">Verified Email (Static)</label>
+                  <p className="py-3 text-sm text-gray-400 font-medium italic">{profile.email}</p>
                 </div>
-                <div className="group border-b border-zinc-100 focus-within:border-black transition-all">
-                  <label className="text-[9px] font-black uppercase text-zinc-400">Verified Mobile</label>
+                <div className="group border-b border-gray-100 focus-within:border-black transition-all">
+                  <label className="text-[9px] font-black uppercase text-gray-400">Verified Mobile</label>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-zinc-400">+91</span>
+                    <span className="text-sm font-bold text-gray-400">+91</span>
                     <input
                       type="tel"
                       value={profile.mobile_number}
                       placeholder="10-digit number"
-                      className="w-full py-3 bg-transparent outline-none font-medium text-zinc-800"
+                      className="w-full py-3 bg-transparent outline-none font-medium text-black"
                       onChange={(e) => setProfile({ ...profile, mobile_number: e.target.value })}
                     />
                   </div>
@@ -172,7 +172,7 @@ export default function ProfilePage() {
                 <button
                   onClick={handleUpdateProfile}
                   disabled={saving}
-                  className="bg-black text-white px-10 py-5 text-[10px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all w-fit"
+                  className="bg-black text-white px-10 py-5 text-[10px] font-black uppercase tracking-[0.3em] hover:bg-gray-800 transition-all w-fit"
                 >
                   {saving ? "Updating..." : "Save Changes"}
                 </button>
@@ -187,14 +187,14 @@ export default function ProfilePage() {
                 <h2 className="text-sm font-black uppercase tracking-[0.2em]">Shipping Destinations</h2>
                 <button
                   onClick={() => setIsAddingAddress(!isAddingAddress)}
-                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-black transition-all"
+                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-black transition-all"
                 >
                   <Plus size={14} /> Add New Address
                 </button>
               </div>
 
               {isAddingAddress && (
-                <form onSubmit={handleAddAddress} className="mb-12 p-8 bg-zinc-50 border border-zinc-100 grid md:grid-cols-2 gap-6 animate-in zoom-in-95 duration-300">
+                <form onSubmit={handleAddAddress} className="mb-12 p-8 bg-gray-50 border border-gray-100 grid md:grid-cols-2 gap-6 animate-in zoom-in-95 duration-300">
                   <div className="md:col-span-2"><input required placeholder="House/Flat/Street (Line 1)" className="addr-input" onChange={e => setNewAddress({ ...newAddress, line1: e.target.value })} /></div>
                   <div className="md:col-span-2"><input placeholder="Apartment/Suite (Line 2) - Optional" className="addr-input" onChange={e => setNewAddress({ ...newAddress, line2: e.target.value })} /></div>
                   <input required placeholder="City" className="addr-input" onChange={e => setNewAddress({ ...newAddress, city: e.target.value })} />
@@ -203,7 +203,7 @@ export default function ProfilePage() {
                   <input required placeholder="Landmark" className="addr-input" onChange={e => setNewAddress({ ...newAddress, landmark: e.target.value })} />
 
                   <div className="md:col-span-2 space-y-4 pt-4">
-                    <label className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">Delivery Preferences</label>
+                    <label className="text-[9px] font-black uppercase text-gray-400 tracking-widest">Delivery Preferences</label>
                     <select className="addr-input" onChange={e => setNewAddress({ ...newAddress, delivery_time: e.target.value })}>
                       <option>Morning (8 AM - 12 PM)</option>
                       <option>Afternoon (12 PM - 5 PM)</option>
@@ -214,25 +214,25 @@ export default function ProfilePage() {
 
                   <div className="flex gap-4">
                     <button type="submit" className="bg-black text-white px-8 py-4 text-[10px] font-black uppercase tracking-widest">Save Address</button>
-                    <button type="button" onClick={() => setIsAddingAddress(false)} className="px-8 py-4 text-[10px] font-black uppercase tracking-widest text-zinc-400">Cancel</button>
+                    <button type="button" onClick={() => setIsAddingAddress(false)} className="px-8 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">Cancel</button>
                   </div>
                 </form>
               )}
 
               <div className="grid md:grid-cols-2 gap-6">
                 {addresses.map((addr) => (
-                  <div key={addr.id} className={`p-6 border ${addr.is_default ? 'border-black' : 'border-zinc-100'} relative group`}>
+                  <div key={addr.id} className={`p-6 border ${addr.is_default ? 'border-black' : 'border-gray-100'} relative group`}>
                     {addr.is_default && (
                       <span className="absolute top-4 right-4 text-[8px] font-black uppercase bg-black text-white px-2 py-1">Default</span>
                     )}
-                    <div className="space-y-1 text-sm font-medium text-zinc-800 pr-10">
+                    <div className="space-y-1 text-sm font-medium text-gray-800 pr-10">
                       <p>{addr.line1}</p>
                       {addr.line2 && <p>{addr.line2}</p>}
                       <p>{addr.city}, {addr.state} - {addr.pincode}</p>
-                      <p className="text-[10px] text-zinc-400 uppercase tracking-widest pt-4 italic">"{addr.instructions || 'No instructions'}"</p>
+                      <p className="text-[10px] text-gray-400 uppercase tracking-widest pt-4 italic">"{addr.instructions || 'No instructions'}"</p>
                     </div>
-                    <div className="mt-6 flex gap-4 border-t border-zinc-50 pt-4">
-                      <button className="text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-black flex items-center gap-1"><Edit2 size={12} /> Edit</button>
+                    <div className="mt-6 flex gap-4 border-t border-gray-50 pt-4">
+                      <button className="text-[9px] font-black uppercase tracking-widest text-gray-400 hover:text-black flex items-center gap-1"><Edit2 size={12} /> Edit</button>
                       <button onClick={() => deleteAddress(addr.id)} className="text-[9px] font-black uppercase tracking-widest text-red-300 hover:text-red-500 flex items-center gap-1"><Trash2 size={12} /> Remove</button>
                     </div>
                   </div>
@@ -248,25 +248,25 @@ export default function ProfilePage() {
 
               {orders.length === 0 ? (
                 <div className="text-center py-20">
-                  <Package size={48} className="mx-auto text-zinc-100 mb-4" />
-                  <p className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-300">Archive Empty</p>
-                  <p className="text-xs text-zinc-400 mt-2">Your clinical orders will be cataloged here.</p>
+                  <Package size={48} className="mx-auto text-gray-100 mb-4" />
+                  <p className="text-[11px] font-black uppercase tracking-[0.3em] text-gray-300">Archive Empty</p>
+                  <p className="text-xs text-gray-400 mt-2">Your clinical orders will be cataloged here.</p>
                 </div>
               ) : (
                 <div className="space-y-6">
                   {orders.map((order) => (
-                    <div key={order.id} className="border border-zinc-100 p-6 hover:shadow-sm transition-all bg-zinc-50/50">
+                    <div key={order.id} className="border border-gray-100 p-6 hover:shadow-sm transition-all bg-gray-50/50">
                       <div className="flex flex-wrap justify-between items-center gap-4 mb-4">
                         <div>
-                          <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Order ID</p>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Order ID</p>
                           <p className="font-mono text-xs font-bold">{order.razorpay_order_id || order.id}</p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Date</p>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Date</p>
                           <p className="text-xs font-medium">{new Date(order.created_at).toLocaleDateString()}</p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Total</p>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Total</p>
                           <p className="text-sm font-black">₹{order.amount}</p>
                         </div>
                         <div>
@@ -279,34 +279,34 @@ export default function ProfilePage() {
                       </div>
 
                       {/* TRACK ORDER BUTTON */}
-                      < div className="mb-4 flex justify-end" >
-                        <button className="text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-black hover:underline transition-all">
+                      <div className="mb-4 flex justify-end">
+                        <button className="text-[9px] font-black uppercase tracking-widest text-gray-400 hover:text-black hover:underline transition-all">
                           Track Order
                         </button>
                       </div>
 
                       {/* EXPANDED DETAILS */}
                       {expandedOrder === order.id && (
-                        <div className="mt-6 pt-6 border-t border-zinc-200 animate-in slide-in-from-top-2">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest mb-4 text-zinc-500">Order Contents</h4>
+                        <div className="mt-6 pt-6 border-t border-gray-200 animate-in slide-in-from-top-2">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest mb-4 text-gray-500">Order Contents</h4>
                           <div className="space-y-3">
                             {order.items && Array.isArray(order.items) ? (
                               order.items.map((item: any, idx: number) => (
                                 <div key={idx} className="flex justify-between text-xs items-center">
                                   <div className="flex items-center gap-2">
                                     <span className="font-bold">{item.name}</span>
-                                    <span className="text-zinc-400 text-[10px]">x{item.quantity}</span>
+                                    <span className="text-gray-400 text-[10px]">x{item.quantity}</span>
                                   </div>
                                   <span className="font-medium">₹{item.price * item.quantity}</span>
                                 </div>
                               ))
                             ) : (
-                              <p className="text-xs italic text-zinc-400">No item details available for this order.</p>
+                              <p className="text-xs italic text-gray-400">No item details available for this order.</p>
                             )}
                           </div>
 
-                          <div className="mt-6 pt-4 border-t border-zinc-100 flex justify-between items-center">
-                            <p className="text-[10px] uppercase text-zinc-400">Payment ID: {order.razorpay_payment_id}</p>
+                          <div className="mt-6 pt-4 border-t border-gray-100 flex justify-between items-center">
+                            <p className="text-[10px] uppercase text-gray-400">Payment ID: {order.razorpay_payment_id}</p>
                           </div>
                         </div>
                       )}
@@ -317,8 +317,8 @@ export default function ProfilePage() {
             </div>
           )
           }
-        </main >
-      </div >
+        </main>
+      </div>
 
       <style jsx>{`
         .addr-input {
@@ -335,7 +335,7 @@ export default function ProfilePage() {
           border-color: #000;
         }
       `}</style>
-    </div >
+    </div>
   );
 }
 
@@ -343,7 +343,7 @@ function NavItem({ icon, label, active, onClick }: any) {
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-4 px-4 py-4 text-[11px] font-bold uppercase tracking-widest transition-all ${active ? 'bg-black text-white shadow-xl translate-x-2' : 'text-zinc-500 hover:bg-zinc-50'}`}
+      className={`flex items-center gap-4 px-4 py-4 text-[11px] font-bold uppercase tracking-widest transition-all ${active ? 'bg-black text-white shadow-xl translate-x-2' : 'text-gray-500 hover:bg-gray-50'}`}
     >
       {icon} {label}
     </button>

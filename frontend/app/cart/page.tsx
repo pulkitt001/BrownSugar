@@ -1,15 +1,17 @@
 "use client";
+
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { supabase } from '@/lib/supabase'; // 🔹 Import your client
+import { supabase } from '@/lib/supabase';
+import { Trash2, ShieldCheck, Lock, AlertCircle, Phone, Truck } from 'lucide-react'; // Professional Icons
 
 export default function CartPage() {
   const router = useRouter();
   const { cartItems, updateQuantity, removeFromCart } = useCart();
-  
+
   // 🔹 AUTH STATES
   const [user, setUser] = useState<any>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -33,12 +35,24 @@ export default function CartPage() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const savings = cartItems.length > 0 ? 115 : 0; 
+  // 🔹 DYNAMIC CART LOGIC
+  // MRP = Price + 300 (consistent with product detail logic)
+  const itemTotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const mrpTotal = cartItems.reduce((acc, item) => acc + ((item.price + 300) * item.quantity), 0);
+
+  const totalSavings = mrpTotal - itemTotal;
+  const savingsPercent = Math.round((totalSavings / mrpTotal) * 100);
+
+  // Dynamic Shipping Logic (Admin Config Simulation)
+  const FREE_SHIPPING_THRESHOLD = 999;
+  const SHIPPING_COST = 50;
+  const isFreeShipping = itemTotal >= FREE_SHIPPING_THRESHOLD;
+  const shippingCharge = isFreeShipping || cartItems.length === 0 ? 0 : SHIPPING_COST;
+
+  const grandTotal = itemTotal + shippingCharge;
 
   const handleCheckout = () => {
     if (!user) {
-      // 🔹 Redirect with "redirect" param so Login knows where to return
       router.push('/login?redirect=/checkout');
     } else {
       router.push('/checkout');
@@ -47,110 +61,184 @@ export default function CartPage() {
 
   if (cartItems.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] px-6">
-        <h2 className="text-xl font-bold uppercase tracking-widest mb-4">Your cart is empty</h2>
-        <Link href="/shop" className="bg-black text-white px-8 py-3 text-sm font-bold uppercase tracking-widest hover:opacity-80 transition-opacity">
-          Continue Shopping
+      <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 text-center">
+        <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="1.5"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
+        </div>
+        <h2 className="text-xl font-black uppercase tracking-widest mb-2">Your cart is empty</h2>
+        <p className="text-xs text-gray-500 mb-8 max-w-xs leading-relaxed uppercase tracking-wide">
+          Looks like you haven't added anything to your cart yet.
+        </p>
+        <Link href="/shop" className="bg-black text-white px-10 py-4 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-gray-800 transition-all active:scale-95">
+          Start Shopping
         </Link>
       </div>
     );
   }
 
   return (
-    <main className="max-w-[1440px] mx-auto px-4 md:px-10 py-12 flex flex-col lg:flex-row gap-12 pt-24 md:pt-32">
-      {/* LEFT: ITEM LIST */}
-      <div className="lg:w-2/3 space-y-8">
-        <h1 className="text-2xl font-black uppercase tracking-tighter border-b border-gray-100 pb-6">
-          Your Cart ({cartItems.length} items)
-        </h1>
+    <main className="max-w-[1440px] mx-auto px-4 md:px-10 py-12 pt-24 md:pt-32 min-h-screen bg-white">
 
-        {cartItems.map((item) => (
-          <div key={item.slug} className="flex gap-4 md:gap-6 border-b border-gray-50 pb-8">
-            <div className="relative w-24 h-32 bg-[#FBFBFB] shrink-0 border border-gray-100 rounded-sm overflow-hidden">
-              <Image src={item.image} alt={item.name} fill className="object-contain p-2" />
+      {/* HEADER */}
+      <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tighter mb-8 md:mb-12 flex items-center gap-4">
+        Shopping Bag <span className="text-gray-300 text-lg font-bold">({cartItems.length} items)</span>
+      </h1>
+
+      <div className="flex flex-col lg:flex-row gap-12 lg:gap-16">
+
+        {/* LEFT: ITEM LIST */}
+        <div className="lg:w-2/3 space-y-8">
+
+          {/* FREE SHIPPING BANNER */}
+          {!isFreeShipping && cartItems.length > 0 && (
+            <div className="bg-gray-50 border border-gray-100 p-4 flex items-center gap-3 animate-in fade-in slide-in-from-top-1">
+              <Truck size={18} className="text-black" />
+              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-600">
+                Add <span className="text-black font-black">₹{FREE_SHIPPING_THRESHOLD - itemTotal}</span> more for <span className="text-green-600">Free Shipping</span>
+              </p>
             </div>
-            
-            <div className="flex-grow flex flex-col justify-between py-1">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-[13px] font-black uppercase tracking-tight leading-tight">{item.name}</h3>
-                  <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold tracking-[0.2em]">Clinical Strength</p>
+          )}
+          {isFreeShipping && cartItems.length > 0 && (
+            <div className="bg-green-50 border border-green-100 p-4 flex items-center gap-3 animate-in fade-in slide-in-from-top-1">
+              <ShieldCheck size={18} className="text-green-600 dashed" />
+              <p className="text-[10px] font-bold uppercase tracking-widest text-green-700">
+                You've unlocked Free Express Shipping!
+              </p>
+            </div>
+          )}
+
+          {/* CART ITEMS */}
+          <div className="space-y-6">
+            {cartItems.map((item) => (
+              <div key={item.slug} className="flex gap-6 border-b border-gray-100 pb-8 group">
+                {/* 1. Image */}
+                <div className="relative w-24 h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden">
+                  <Image src={item.image} alt={item.name} fill className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" />
                 </div>
-                <button 
-                  onClick={() => removeFromCart(item.slug)} 
-                  className="text-gray-300 hover:text-black transition-colors p-1"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                </button>
+
+                {/* 2. Details */}
+                <div className="flex-grow flex flex-col justify-between py-1">
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-1">
+                      <h3 className="text-[12px] md:text-[13px] font-black uppercase tracking-tight leading-tight max-w-[200px] md:max-w-none">
+                        {item.name}
+                      </h3>
+                      <p className="text-[9px] text-green-600 font-bold uppercase tracking-widest flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> In Stock
+                      </p>
+                    </div>
+                    {/* Price (Desktop) */}
+                    <div className="text-right hidden md:block">
+                      <p className="text-[15px] font-black tracking-tight">₹{item.price * item.quantity}</p>
+                      <p className="text-[11px] text-gray-400 line-through font-medium">₹{(item.price + 300) * item.quantity}</p>
+                      <p className="text-[9px] text-green-600 font-bold uppercase tracking-tighter">You Save ₹{300 * item.quantity}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between items-end mt-4">
+                    {/* Quantity Control */}
+                    <div className="flex items-center border border-gray-200 bg-white shadow-sm h-9">
+                      <button
+                        onClick={() => updateQuantity(item.slug, -1)}
+                        className="w-9 h-full flex items-center justify-center hover:bg-gray-50 text-gray-500 hover:text-black transition-colors"
+                      >
+                        −
+                      </button>
+                      <span className="w-8 text-center text-[11px] font-black">{item.quantity}</span>
+                      <button
+                        onClick={() => updateQuantity(item.slug, 1)}
+                        className="w-9 h-full flex items-center justify-center hover:bg-gray-50 text-gray-500 hover:text-black transition-colors"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    {/* Mobile Price (visible only on small) */}
+                    <div className="md:hidden text-right">
+                      <p className="text-[13px] font-black tracking-tight">₹{item.price * item.quantity}</p>
+                    </div>
+
+                    {/* Remove Button */}
+                    <button
+                      onClick={() => removeFromCart(item.slug)}
+                      className="text-[9px] font-bold uppercase tracking-widest text-gray-400 hover:text-red-500 hover:bg-red-50 px-3 py-2 transition-all flex items-center gap-2"
+                    >
+                      <Trash2 size={14} /> Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT: ORDER SUMMARY */}
+        <div className="lg:w-1/3 space-y-6">
+          <div className="bg-gray-50 p-8 border border-gray-100 sticky top-32">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-8 text-gray-400 border-b border-gray-200 pb-4">
+              Order Summary
+            </h2>
+
+            <div className="space-y-4 mb-8">
+              <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.1em] text-gray-500">
+                <span>Items Total (MRP)</span>
+                <span className="text-gray-400 line-through decoration-gray-400">₹{mrpTotal}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.1em] text-green-600 bg-green-50 px-2 py-1 -mx-2 rounded-sm">
+                <span>Discount ({savingsPercent}% OFF)</span>
+                <span className="font-black">-₹{totalSavings}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.1em] text-gray-800 pt-2">
+                <span>Subtotal</span>
+                <span className="font-black">₹{itemTotal}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.1em] text-gray-500">
+                <span>Shipping</span>
+                {isFreeShipping ? (
+                  <span className="text-[10px] font-black text-green-600">FREE</span>
+                ) : (
+                  <span className="text-[10px] font-black text-black">+₹{SHIPPING_COST}</span>
+                )}
+              </div>
+            </div>
+
+            {/* GRAND TOTAL */}
+            <div className="border-t border-gray-200 pt-6 mb-8">
+              <div className="flex justify-between items-end">
+                <span className="text-[12px] font-black uppercase tracking-[0.2em] text-black">Total Amount</span>
+                <span className="text-2xl font-black tracking-tighter leading-none">₹{grandTotal}</span>
+              </div>
+              <p className="text-[9px] text-gray-400 uppercase font-bold tracking-widest text-right mt-1">Inclusive of all taxes</p>
+            </div>
+
+            {/* CHECKOUT BUTTON */}
+            <button
+              onClick={handleCheckout}
+              disabled={isAuthLoading}
+              className="w-full bg-black text-white py-5 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-800 transition-all flex items-center justify-center gap-3 disabled:bg-gray-300 disabled:cursor-not-allowed shadow-xl active:scale-[0.98]"
+            >
+              {isAuthLoading ? "VERIFYING..." : "PROCEED TO PAY"}
+              {!isAuthLoading && <Lock size={14} />}
+            </button>
+
+            {/* SECURITY BADGES */}
+            <div className="mt-8 pt-8 border-t border-gray-200 flex flex-col items-center gap-4 text-center">
+              <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.15em] text-gray-400 mb-2">
+                <ShieldCheck size={14} className="text-green-600" /> 100% Secure Payments
               </div>
 
-              <div className="flex justify-between items-center mt-4">
-                <div className="flex items-center border border-gray-100 bg-white shadow-sm">
-                  <button onClick={() => updateQuantity(item.slug, -1)} className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 transition-colors">-</button>
-                  <span className="px-3 text-[11px] font-black">{item.quantity}</span>
-                  <button onClick={() => updateQuantity(item.slug, 1)} className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 transition-colors">+</button>
-                </div>
-                <div className="text-right">
-                  <p className="text-[15px] font-black tracking-tight">₹{item.price * item.quantity}</p>
-                </div>
+              {/* Custom Razorpay Style Logo (CSS/SVG) */}
+              <div className="flex items-center gap-1 opacity-60 grayscale hover:grayscale-0 transition-all duration-500 cursor-pointer">
+                {/* Simple text or SVG for Razorpay trust */}
+                <span className="text-lg font-bold text-blue-900 tracking-tight">Razorpay</span>
+                <span className="px-1.5 py-0.5 bg-blue-100 text-[8px] font-bold text-blue-800 uppercase rounded ml-1">Trusted</span>
               </div>
-            </div>
-          </div>
-        ))}
-      </div>
 
-      {/* RIGHT: SUMMARY SECTION */}
-      <div className="lg:w-1/3 space-y-6">
-        <div className="bg-[#FBFBFB] p-6 border border-gray-50 sticky top-32 rounded-sm">
-          {/* Coupon Input */}
-          <div className="flex gap-2 mb-8">
-            <input 
-              type="text" 
-              placeholder="COUPON CODE" 
-              className="flex-grow bg-white border border-gray-100 px-4 py-3 text-[10px] uppercase font-black outline-none focus:border-black transition-all" 
-            />
-            <button className="bg-black text-white px-5 py-3 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-800 transition-all">Apply</button>
-          </div>
+              <p className="text-[9px] text-gray-300 leading-relaxed max-w-[200px]">
+                Your card details are securely encrypted and processed by Razorpay.
+              </p>
+            </div>
 
-          <div className="space-y-4 border-b border-gray-100 pb-8 mb-8">
-            <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.15em] text-gray-400">
-              <span>Subtotal</span>
-              <span className="text-black font-black">₹{subtotal}</span>
-            </div>
-            <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.15em] text-[#10B981]">
-              <span>Savings</span>
-              <span className="font-black">-₹{savings}</span>
-            </div>
-            <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.15em] text-gray-400">
-              <span>Shipping</span>
-              <span className="text-[10px] font-black text-black">FREE</span>
-            </div>
-          </div>
-
-          {/* TOTAL SUMMARY */}
-          <div className="mb-10">
-            <div className="flex justify-between items-end">
-              <span className="text-[12px] font-black uppercase tracking-[0.2em] text-zinc-400">Estimated Total</span>
-              <span className="text-2xl font-black tracking-tighter leading-none">₹{subtotal - savings}</span>
-            </div>
-          </div>
-
-          <button 
-            onClick={handleCheckout}
-            disabled={isAuthLoading}
-            className="w-full bg-black text-white py-5 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-800 transition-all flex items-center justify-center gap-3 disabled:bg-gray-200"
-          >
-            {isAuthLoading ? "CHECKING AUTH..." : "PROCEED TO CHECKOUT"}
-            {!isAuthLoading && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>}
-          </button>
-          
-          <div className="mt-8 flex flex-col items-center gap-3">
-             <p className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-300">Secure Razorpay Checkout</p>
-             <div className="flex gap-4 opacity-20 grayscale transition-all hover:opacity-40">
-                <div className="w-8 h-4 bg-black rounded-[2px]"></div>
-                <div className="w-8 h-4 bg-black rounded-[2px]"></div>
-                <div className="w-8 h-4 bg-black rounded-[2px]"></div>
-             </div>
           </div>
         </div>
       </div>

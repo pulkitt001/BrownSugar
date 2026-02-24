@@ -1,24 +1,55 @@
 @import "tailwindcss";
 
 :root {
+  /* Minimalist & Authentic Color Palette */
+  --primary: #fb6900;
+  --primary-rgb: 251, 105, 0;
+  --primary-foreground: #ffffff;
+  
   --background: #ffffff;
-  --foreground: #000000; /* Force pure black for text */
+  --foreground: #000000;
+  
+  /* Neutral Grays - Replacing Zinc with a cleaner scale */
+  --neutral-50: #f9fafb;
+  --neutral-100: #f3f4f6;
+  --neutral-200: #e5e7eb;
+  --neutral-300: #d1d5db;
+  --neutral-400: #9ca3af;
+  --neutral-500: #6b7280;
+  --neutral-600: #4b5563;
+  --neutral-700: #374151;
+  --neutral-800: #1f2937;
+  --neutral-900: #111827;
 }
 
-/* Professional E-commerce Font Stack */
+@theme {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/* Global Typography & Reset */
 body {
-  background-color: #ffffff !important;
-  color: #000000 !important;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Fix for mobile/android invisibility issues */
-* {
-  border-color: #e5e7eb; /* Standard light gray border */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  letter-spacing: -0.02em; /* Slight tightening for professional look */
+  line-height: 1.2;
 }
 
+h1 { font-size: 2.5rem; }
+h2 { font-size: 2rem; }
+h3 { font-size: 1.5rem; }
+
+/* Utilities */
 @layer utilities {
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
@@ -29,12 +60,21 @@ body {
   }
 }
 
+/* Component Styles */
 @layer components {
+  /* Authentic Minimal Input */
   .auth-input-fixed {
-    @apply w-full border-b border-zinc-200 py-3 outline-none text-sm transition-all focus:border-black bg-transparent placeholder:text-zinc-300;
+    @apply w-full border-b border-gray-300 py-3 outline-none text-base transition-all focus:border-black bg-transparent placeholder:text-gray-400;
+    font-size: 16px; /* Prevent zoom on mobile */
   }
   
+  /* Authentic Primary Button */
   .auth-btn-primary {
-    @apply w-full bg-black text-white py-4 text-xs font-bold uppercase tracking-widest shadow-lg hover:bg-zinc-800 transition-all disabled:bg-zinc-200;
+    @apply w-full bg-[#fb6900] text-white py-4 text-sm font-bold uppercase tracking-widest hover:bg-black transition-all disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed;
+  }
+
+  /* Minimalist Secondary Button */
+  .btn-minimal {
+     @apply px-6 py-2 border border-black text-black hover:bg-black hover:text-white transition-colors uppercase text-xs font-bold tracking-wider;
   }
 }

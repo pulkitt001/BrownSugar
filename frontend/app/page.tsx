@@ -64,7 +64,7 @@ export default function Home() {
           <h2 className="text-[20px] font-black tracking-tighter uppercase">
             Best Sellers
           </h2>
-          <p className="text-[11px] text-zinc-400 font-bold uppercase tracking-[0.2em] mt-1">
+          <p className="text-[11px] text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
             Clinical results at home
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function Home() {
           onClick={() => scroll("left")}
           disabled={!canScrollLeft}
           className={`absolute left-4 top-[55%] -translate-y-1/2 z-40 bg-white border p-3 rounded-full hidden lg:flex transition-all
-            ${canScrollLeft ? "hover:bg-black hover:text-white shadow-md" : "opacity-10 cursor-not-allowed"}`}
+            ${canScrollLeft ? "hover:bg-black hover:text-white shadow-md border-gray-200" : "opacity-10 cursor-not-allowed border-gray-100"}`}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M15 18l-6-6 6-6" />
@@ -107,7 +107,7 @@ export default function Home() {
           onClick={() => scroll("right")}
           disabled={!canScrollRight}
           className={`absolute right-4 top-[55%] -translate-y-1/2 z-40 bg-white border p-3 rounded-full hidden lg:flex transition-all
-            ${canScrollRight ? "hover:bg-black hover:text-white shadow-md" : "opacity-10 cursor-not-allowed"}`}
+            ${canScrollRight ? "hover:bg-black hover:text-white shadow-md border-gray-200" : "opacity-10 cursor-not-allowed border-gray-100"}`}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M9 18l6-6-6-6" />
@@ -118,7 +118,7 @@ export default function Home() {
         <div className="flex justify-center mt-12 md:mt-20">
           <Link
             href="/shop"
-            className="inline-block border border-black px-14 py-4 text-[13px] font-bold text-black hover:bg-black hover:text-white transition-all duration-500 ease-in-out"
+            className="inline-block border border-black px-14 py-4 text-[13px] font-bold text-black hover:bg-black hover:text-white transition-all duration-500 ease-in-out uppercase tracking-widest"
           >
             View all products
           </Link>
@@ -126,49 +126,49 @@ export default function Home() {
       </section>
 
       {/* 🔹 CONCERN SECTION (placeholder for future filter-based content) */}
-      <section id="concerns" className="bg-[#FAF7F2] border-y border-zinc-200 py-16 px-4 md:px-10 mt-4 scroll-mt-28">
+      <section id="concerns" className="bg-[#FAF7F2] border-y border-gray-200 py-16 px-4 md:px-10 mt-4 scroll-mt-28">
         <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center gap-10">
           <div className="md:w-1/2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-400">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
               Skin concerns
             </p>
             <h2 className="mt-3 text-[22px] md:text-[26px] font-black tracking-tight leading-snug">
               Start with what your skin is trying to tell you.
             </h2>
-            <p className="mt-4 text-[13px] md:text-[14px] text-zinc-700 leading-relaxed">
+            <p className="mt-4 text-[13px] md:text-[14px] text-gray-700 leading-relaxed">
               Whether you are dealing with breakouts, dullness, dark spots or sensitivity, Brown
               Sugar is designed to slot into your existing routine instead of replacing it
               overnight. Very soon, you&apos;ll be able to browse the range by concern and build a
               calm, targeted ritual around what your skin actually needs.
             </p>
-            <p className="mt-4 text-[12px] text-zinc-500">
+            <p className="mt-4 text-[12px] text-gray-500">
               We are currently working with dermatologists and real customer feedback to map every
               formula to specific concerns like acne, pigmentation, dehydration and barrier repair.
               Stay tuned — this space will soon become your starting point to shop by concern.
             </p>
           </div>
-          <div className="md:w-1/2 grid grid-cols-2 gap-3 text-[11px] text-zinc-800">
-            <div className="border border-zinc-200 bg-white px-4 py-4 rounded-md">
+          <div className="md:w-1/2 grid grid-cols-2 gap-3 text-[11px] text-gray-800">
+            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
               <p className="font-semibold uppercase tracking-[0.18em]">Acne &amp; breakouts</p>
-              <p className="mt-2 text-[11px] text-zinc-600">
+              <p className="mt-2 text-[11px] text-gray-600">
                 Gentle actives that help reduce congestion without stripping or stinging.
               </p>
             </div>
-            <div className="border border-zinc-200 bg-white px-4 py-4 rounded-md">
+            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
               <p className="font-semibold uppercase tracking-[0.18em]">Dark spots &amp; marks</p>
-              <p className="mt-2 text-[11px] text-zinc-600">
+              <p className="mt-2 text-[11px] text-gray-600">
                 Brightening botanicals and clinically studied actives for stubborn pigmentation.
               </p>
             </div>
-            <div className="border border-zinc-200 bg-white px-4 py-4 rounded-md">
+            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
               <p className="font-semibold uppercase tracking-[0.18em]">Sensitive barrier</p>
-              <p className="mt-2 text-[11px] text-zinc-600">
+              <p className="mt-2 text-[11px] text-gray-600">
                 Barrier-respecting formulas that calm irritation instead of overwhelming your skin.
               </p>
             </div>
-            <div className="border border-zinc-200 bg-white px-4 py-4 rounded-md">
+            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
               <p className="font-semibold uppercase tracking-[0.18em]">Dull, tired skin</p>
-              <p className="mt-2 text-[11px] text-zinc-600">
+              <p className="mt-2 text-[11px] text-gray-600">
                 Hydrating, glow-supporting textures that feel like a reset at the end of the day.
               </p>
             </div>
@@ -180,7 +180,7 @@ export default function Home() {
       <section className="bg-black text-white py-20 overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-4 md:px-10">
           <div className="mb-20 text-center md:text-left">
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-500">Inside Brown Sugar</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-gray-500">Inside Brown Sugar</p>
             <h2 className="mt-4 text-3xl md:text-5xl font-black tracking-tighter max-w-3xl">The intersection of ritual and clinical science.</h2>
           </div>
 
@@ -194,7 +194,7 @@ export default function Home() {
                     }`}
                 >
                   {/* Video Block (Wide Aspect) */}
-                  <div className="w-full md:w-[60%] aspect-video bg-zinc-900 relative group overflow-hidden">
+                  <div className="w-full md:w-[60%] aspect-video bg-neutral-900 relative group overflow-hidden">
                     <video
                       autoPlay
                       muted
@@ -222,10 +222,10 @@ export default function Home() {
                     <h3 className="text-2xl md:text-4xl font-black tracking-tighter mb-6 leading-[1.1]">
                       {video.title}
                     </h3>
-                    <p className="text-zinc-400 text-sm md:text-lg leading-relaxed mb-8 font-medium">
+                    <p className="text-gray-400 text-sm md:text-lg leading-relaxed mb-8 font-medium">
                       {video.description}
                     </p>
-                    <div className="inline-block border border-zinc-800 px-6 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                    <div className="inline-block border border-gray-800 px-6 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
                       Standard Verified Formula
                     </div>
                   </div>

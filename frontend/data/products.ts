@@ -124,29 +124,29 @@ export const products = [
       { q: "Can I use it after a chemical peel?", a: "It is excellent for post-peel recovery to restore the skin barrier." }
     ]
   },
-  {
-    slug: "bubble-pop-facial-kit",
-    name: "Brownsugar Bubble Pop Facial Kit",
-    title: "For Fresh & Radiant Skin with Allantoin & Peptide",
-    price: "797",
-    concern: "Fresh & Radiant Skin",
-    images: ["/Amez/b1.jpg", "/Amez/b2.jpg", "/Amez/b3.jpg", "/Amez/b4.jpg", "/Amez/b5.jpg", "/Amez/b6.jpg", "/Amez/b7.jpg"],
-    ratingStats: { average: 4.8, totalCount: 920 },
-    benefits: ["Smoother Texture", "Reduce Skin Tan", "Improve rough Patches", "Enhance Product Absorption"],
-    potency: [
-      "Glycolic Acid exfoliates dead skin cells to refine texture and enhance brightness.",
-      "Allantoin protects skin while promoting gentle exfoliation for softer texture.",
-      "Peptides signal collagen production to improve firmness and smoothness.",
-      "Active Oxygen bubbles deeply cleanse pores and revitalize tired skin."
-    ],
-    phValue: "4.0 - 5.0",
-    keyIngredients: ["Glycolic Acid", "Allantoin", "Peptides", "Oxygen Complex"],
-    howToUse: "10 step FACIAL KIT WITH ALGAE POWDER MASK.",
-    suitableFor: "All Skin Types",
-    skinType: "All Skin Types",
-    faqs: [
-      { q: "Does the bubbling feel itchy?", a: "No, it is a gentle effervescent sensation that oxygenates the pores." },
-      { q: "How often should I use this?", a: "We recommend once every 15 days for deep pore detoxification." }
-    ]
-  }
+  // {
+  //   slug: "bubble-pop-facial-kit",
+  //   name: "Brownsugar Bubble Pop Facial Kit",
+  //   title: "For Fresh & Radiant Skin with Allantoin & Peptide",
+  //   price: "797",
+  //   concern: "Fresh & Radiant Skin",
+  //   images: ["/Amez/b1.jpg", "/Amez/b2.jpg", "/Amez/b3.jpg", "/Amez/b4.jpg", "/Amez/b5.jpg", "/Amez/b6.jpg", "/Amez/b7.jpg"],
+  //   ratingStats: { average: 4.8, totalCount: 920 },
+  //   benefits: ["Smoother Texture", "Reduce Skin Tan", "Improve rough Patches", "Enhance Product Absorption"],
+  //   potency: [
+  //     "Glycolic Acid exfoliates dead skin cells to refine texture and enhance brightness.",
+  //     "Allantoin protects skin while promoting gentle exfoliation for softer texture.",
+  //     "Peptides signal collagen production to improve firmness and smoothness.",
+  //     "Active Oxygen bubbles deeply cleanse pores and revitalize tired skin."
+  //   ],
+  //   phValue: "4.0 - 5.0",
+  //   keyIngredients: ["Glycolic Acid", "Allantoin", "Peptides", "Oxygen Complex"],
+  //   howToUse: "10 step FACIAL KIT WITH ALGAE POWDER MASK.",
+  //   suitableFor: "All Skin Types",
+  //   skinType: "c",
+  //   faqs: [
+  //     { q: "Does the bubbling feel itchy?", a: "No, it is a gentle effervescent sensation that oxygenates the pores." },
+  //     { q: "How often should I use this?", a: "We recommend once every 15 days for deep pore detoxification." }
+  //   ]
+  // }
 ];

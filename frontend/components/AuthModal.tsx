@@ -164,7 +164,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
 
       const { error: dbError } = await supabase
         .from('profiles')
-        .insert({
+        .upsert({
           id: user.id,
           email: email,
           full_name: fullName,
@@ -215,14 +215,14 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
           initial={{ scale: 0.98, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.98, opacity: 0 }}
           className="relative w-full max-w-[440px] bg-white shadow-2xl overflow-hidden rounded-sm"
         >
-          <button onClick={handleClose} className="absolute right-6 top-6 text-zinc-400 hover:text-black z-10">
+          <button onClick={handleClose} className="absolute right-6 top-6 text-gray-400 hover:text-black z-10 transition-colors">
             <X size={20} />
           </button>
 
           <div className="p-10 lg:p-14">
             <div className="mb-8">
-              <h2 className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-400 mb-2">Brownsugar</h2>
-              <h1 className="text-3xl font-light tracking-tight text-zinc-900 italic lowercase">
+              <h2 className="text-[10px] font-bold uppercase tracking-[0.4em] text-gray-400 mb-2">Brownsugar</h2>
+              <h1 className="text-3xl font-light tracking-tight text-black italic lowercase">
                 {step === 'REGISTER' ? 'finish setup' : step === 'OTP' ? 'verification' : 'member login'}
               </h1>
             </div>
@@ -238,7 +238,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
               <div className="mb-8">
                 <button
                   onClick={handleGoogleLogin}
-                  className="relative w-full flex items-center justify-center gap-3 bg-white border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 transition-all py-4 group"
+                  className="relative w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all py-4 group"
                 >
                   {/* Google SVG Logo */}
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -259,17 +259,17 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                       fill="#EA4335"
                     />
                   </svg>
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-600 group-hover:text-black">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-gray-600 group-hover:text-black transition-colors">
                     Continue with Google
                   </span>
                 </button>
 
                 <div className="relative flex items-center justify-center mt-8">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-zinc-100"></div>
+                    <div className="w-full border-t border-gray-100"></div>
                   </div>
                   <div className="relative bg-white px-4">
-                    <span className="text-[9px] font-black uppercase text-zinc-300 tracking-widest">Or login with email</span>
+                    <span className="text-[9px] font-black uppercase text-gray-300 tracking-widest">Or login with email</span>
                   </div>
                 </div>
               </div>
@@ -284,8 +284,8 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
               className="space-y-6"
             >
               {/* EMAIL FIELD */}
-              <div className="border-b border-zinc-100">
-                <label className="text-[9px] font-black uppercase text-zinc-400">
+              <div className="border-b border-gray-100 focus-within:border-black transition-colors">
+                <label className="text-[9px] font-black uppercase text-gray-400">
                   Email
                 </label>
                 <input
@@ -294,14 +294,14 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                   disabled={step !== "EMAIL"}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50 text-zinc-800"
+                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50 text-black placeholder:text-gray-300"
                 />
               </div>
 
               {/* OTP FIELD */}
               {step === "OTP" && (
-                <div className="border-b border-zinc-100 animate-in fade-in slide-in-from-bottom-2">
-                  <label className="text-[9px] font-black uppercase text-zinc-400">
+                <div className="border-b border-gray-100 animate-in fade-in slide-in-from-bottom-2 focus-within:border-black transition-colors">
+                  <label className="text-[9px] font-black uppercase text-gray-400">
                     Enter OTP
                   </label>
                   <input
@@ -311,7 +311,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                     onChange={(e) => setOtp(e.target.value)}
                     required
                     autoFocus
-                    className="w-full py-2 bg-transparent outline-none text-sm tracking-widest"
+                    className="w-full py-2 bg-transparent outline-none text-sm tracking-widest text-black placeholder:text-gray-300"
                   />
                 </div>
               )}
@@ -319,8 +319,8 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
               {/* REGISTER FIELDS */}
               {step === "REGISTER" && (
                 <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
-                  <div className="border-b border-zinc-100">
-                    <label className="text-[9px] font-black uppercase text-zinc-400">
+                  <div className="border-b border-gray-100 focus-within:border-black transition-colors">
+                    <label className="text-[9px] font-black uppercase text-gray-400">
                       Full Name
                     </label>
                     <input
@@ -329,11 +329,11 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                       onChange={(e) => setFullName(e.target.value)}
                       required
                       autoFocus
-                      className="w-full py-2 bg-transparent outline-none text-sm"
+                      className="w-full py-2 bg-transparent outline-none text-sm text-black placeholder:text-gray-300"
                     />
                   </div>
-                  <div className="border-b border-zinc-100">
-                    <label className="text-[9px] font-black uppercase text-zinc-400">
+                  <div className="border-b border-gray-100 focus-within:border-black transition-colors">
+                    <label className="text-[9px] font-black uppercase text-gray-400">
                       Phone Number
                     </label>
                     <input
@@ -342,13 +342,13 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                       onChange={(e) => setPhone(e.target.value)}
                       required
                       placeholder="+91..."
-                      className="w-full py-2 bg-transparent outline-none text-sm"
+                      className="w-full py-2 bg-transparent outline-none text-sm text-black placeholder:text-gray-300"
                     />
                   </div>
                 </div>
               )}
 
-              <button disabled={loading} className="w-full bg-black text-white py-5 hover:bg-zinc-800 transition-colors text-[11px] font-bold uppercase tracking-widest">
+              <button disabled={loading} className="w-full bg-[#fb6900] text-white py-5 hover:bg-black transition-colors text-[11px] font-bold uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed">
                 {loading
                   ? "PLEASE WAIT..."
                   : step === "EMAIL"

@@ -72,11 +72,6 @@ export default function CheckoutPage() {
 
     try {
       // 1. Create order on your backend API
-      // const res = await fetch("/api/checkout/create-order", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ amount: cartTotal }), 
-      // });
       const res = await fetch("/api/razorpay/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -150,13 +145,13 @@ export default function CheckoutPage() {
         {/* LEFT: SHIPPING & PAYMENT */}
         <div className="lg:col-span-7 space-y-12">
           <section>
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-zinc-400">01. Shipping Address</h2>
-            <div className="p-8 border-2 border-zinc-100 rounded-sm space-y-2">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-gray-400">01. Shipping Address</h2>
+            <div className="p-8 border-2 border-gray-100 rounded-sm space-y-2">
               {profile ? (
                 <>
                   <p className="font-black text-lg uppercase">{profile.full_name}</p>
-                  <p className="text-zinc-600 text-sm leading-relaxed max-w-md">{profile.address}</p>
-                  <p className="text-zinc-600 text-sm font-bold pt-2">{profile.mobile_number}</p>
+                  <p className="text-gray-600 text-sm leading-relaxed max-w-md">{profile.address}</p>
+                  <p className="text-gray-600 text-sm font-bold pt-2">{profile.mobile_number}</p>
                 </>
               ) : (
                 <p className="text-sm italic text-red-500">Address not found. Please update your profile.</p>
@@ -171,13 +166,13 @@ export default function CheckoutPage() {
           </section>
 
           <section>
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-zinc-400">02. Payment Method</h2>
-            <div className="p-8 bg-zinc-50 rounded-sm">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-gray-400">02. Payment Method</h2>
+            <div className="p-8 bg-gray-50 rounded-sm">
               <p className="text-xs font-bold uppercase tracking-tight mb-6">Razorpay Secure (UPI, Cards, NetBanking)</p>
               <button
                 onClick={handlePayment}
                 disabled={payLoading || !cartItems?.length}
-                className="w-full bg-black text-white py-5 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-900 transition-all disabled:bg-zinc-300"
+                className="w-full bg-black text-white py-5 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-gray-900 transition-all disabled:bg-gray-300"
               >
                 {payLoading ? "PROCESSING..." : `PAY ₹${cartTotal}`}
               </button>
@@ -187,31 +182,31 @@ export default function CheckoutPage() {
 
         {/* RIGHT: ORDER SUMMARY */}
         <div className="lg:col-span-5">
-          <div className="sticky top-32 bg-zinc-50 p-8 rounded-sm">
+          <div className="sticky top-32 bg-gray-50 p-8 rounded-sm">
             <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-8">Order Summary</h2>
-            <div className="space-y-6 mb-8 border-b pb-8 border-zinc-200">
+            <div className="space-y-6 mb-8 border-b pb-8 border-gray-200">
               {/* 🔹 FIXED: Using optional chaining and correct variable name */}
               {cartItems?.map((item: any) => (
                 <div key={item.slug || item.id} className="flex justify-between items-center">
                   <div>
                     <p className="text-xs font-black uppercase">{item.name}</p>
-                    <p className="text-[10px] text-zinc-400 font-bold uppercase">Qty: {item.quantity}</p>
+                    <p className="text-[10px] text-gray-400 font-bold uppercase">Qty: {item.quantity}</p>
                   </div>
                   <p className="text-xs font-black">₹{item.price * item.quantity}</p>
                 </div>
               ))}
 
               {!cartItems?.length && (
-                <p className="text-[10px] uppercase font-bold text-zinc-400">Your cart is currently empty</p>
+                <p className="text-[10px] uppercase font-bold text-gray-400">Your cart is currently empty</p>
               )}
             </div>
 
             <div className="space-y-4">
-              <div className="flex justify-between text-xs font-bold uppercase text-zinc-500">
+              <div className="flex justify-between text-xs font-bold uppercase text-gray-500">
                 <span>Shipping</span>
                 <span className="text-black">FREE</span>
               </div>
-              <div className="flex justify-between text-lg font-black uppercase pt-4 border-t border-zinc-100 mt-4">
+              <div className="flex justify-between text-lg font-black uppercase pt-4 border-t border-gray-100 mt-4">
                 <span>Total</span>
                 <span>₹{cartTotal}</span>
               </div>
