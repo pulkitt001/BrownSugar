@@ -14,18 +14,21 @@ export default function Home() {
   const videoStories = [
     {
       src: "/Amez/HBF_vdo.mp4",
+      label: "Clinical",
       title: "From kitchen ritual to clinical-grade care",
       description:
         "Brown Sugar started as a family recipe, refined with dermatologists to bring slow beauty rituals into your everyday routine.",
     },
     {
       src: "/Amez/KFK_vdo.mp4",
+      label: "Texture",
       title: "Real skin. Real textures. Real results.",
       description:
         "We formulate for acne, pigmentation, and sensitivity with actives that respect your barrier — no filters, no unrealistic promises.",
     },
     {
       src: "/Amez/SVC_vdo.mp4",
+      label: "Science",
       title: "Ingredients you can actually pronounce",
       description:
         "Each formula balances science-backed actives with nourishing botanicals, so your skin gets the best of both worlds.",
