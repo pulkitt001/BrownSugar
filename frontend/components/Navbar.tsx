@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,7 +11,6 @@ import AuthModal from './AuthModal';
 
 const Navbar = () => {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { cartCount } = useCart();
 
   const navItems = [
@@ -82,16 +81,22 @@ const Navbar = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // 🔹 HANDLE LOGIN REDIRECTS (from Middleware)
-  useEffect(() => {
-    if (searchParams.get('openAuth') === 'true') {
-      setIsAuthOpen(true);
-      const next = searchParams.get('next');
-      if (next) {
-        sessionStorage.setItem('redirectAfterLogin', next);
+  // 🔹 SEARCH PARAMS HANDLER (Extracted for Suspense)
+  const NavbarSearchParamsHandler = () => {
+    const searchParams = useSearchParams();
+
+    useEffect(() => {
+      if (searchParams.get('openAuth') === 'true') {
+        setIsAuthOpen(true);
+        const next = searchParams.get('next');
+        if (next) {
+          sessionStorage.setItem('redirectAfterLogin', next);
+        }
       }
-    }
-  }, [searchParams]);
+    }, [searchParams]);
+
+    return null;
+  };
 
   // 🔹 FETCH PROFILE NAME (for mobile sidebar footer)
   useEffect(() => {
@@ -173,6 +178,9 @@ const Navbar = () => {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <NavbarSearchParamsHandler />
+      </Suspense>
       <nav className="fixed top-0 w-full bg-white z-[100] border-b border-gray-100 font-sans">
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 h-20 md:h-24 flex items-center justify-between relative">
 

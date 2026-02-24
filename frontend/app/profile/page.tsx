@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { MapPin, Package, User, Plus, Trash2, Edit2, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 
-export default function ProfilePage() {
+function ProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<'details' | 'addresses' | 'orders'>('details');
@@ -336,6 +336,18 @@ export default function ProfilePage() {
         }
       `}</style>
     </div>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center font-black uppercase tracking-[0.4em] text-[10px] animate-pulse">
+        Syncing Clinical Data...
+      </div>
+    }>
+      <ProfileContent />
+    </Suspense>
   );
 }
 
