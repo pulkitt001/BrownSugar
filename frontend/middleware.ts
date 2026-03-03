@@ -39,21 +39,21 @@ export async function middleware(request: NextRequest) {
   )
 
   // 🔹 Refresh session
+  // Avoid making a network call in middleware to prevent fetch failures
+  // (edge middleware runs in a sandboxed runtime). Instead, detect
+  // whether Supabase session cookies exist and treat presence as a
+  // signed-in user indicator.
   let user = null
   try {
-    const { data } = await supabase.auth.getUser()
-    user = data.user
+    const cookies = request.cookies.getAll()
+    const hasSessionCookie = cookies.some((c) => c.name.startsWith('sb-') || c.name === 'sb-access-token')
+    if (hasSessionCookie) {
+      user = { signedIn: true }
+    } else {
+      user = null
+    }
   } catch (error) {
-    console.error("Middleware Auth Error:", error)
-    // Clear the invalid cookies to prevent infinite loop
-    const allCookies = request.cookies.getAll()
-    allCookies.forEach(cookie => {
-      if (cookie.name.startsWith('sb-')) { // Supabase cookies usually start with sb-
-        request.cookies.delete(cookie.name)
-        response.cookies.delete(cookie.name)
-      }
-    })
-    // Force usage of empty user
+    console.error("Middleware Cookie Check Error:", error)
     user = null
   }
 

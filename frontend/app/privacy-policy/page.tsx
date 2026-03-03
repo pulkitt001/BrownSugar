@@ -12,7 +12,7 @@ export default function PrivacyNoticePage() {
     const handleScroll = () => {
       const sections = document.querySelectorAll("section[id]");
       let current = "intro";
-      
+
       sections.forEach((section) => {
         const sectionTop = (section as HTMLElement).offsetTop;
         if (window.scrollY >= sectionTop - 150) {
@@ -53,9 +53,9 @@ export default function PrivacyNoticePage() {
               We value your trust. This document outlines how we collect, use, and protect your personal data in a transparent and secure manner.
             </p>
             <div className="mt-8 flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-zinc-400">
-              <span>Last Updated: February 2024</span>
+              <span>Last Updated: March 2026</span>
               <span>•</span>
-              <span>Version 2.1</span>
+              <span>Version 1.0</span>
             </div>
           </div>
         </div>
@@ -63,7 +63,7 @@ export default function PrivacyNoticePage() {
 
       <div className="max-w-[1440px] mx-auto px-4 md:px-10 py-12">
         <div className="flex flex-col lg:flex-row gap-16 relative">
-          
+
           {/* Sidebar Navigation (Sticky) */}
           <aside className="hidden lg:block w-64 shrink-0 relative">
             <div className="sticky top-32 space-y-1">
@@ -80,11 +80,10 @@ export default function PrivacyNoticePage() {
                 <button
                   key={item.id}
                   onClick={() => scrollTo(item.id)}
-                  className={`block w-full text-left px-3 py-2 text-[11px] font-bold uppercase tracking-widest transition-all border-l-2 ${
-                    activeSection === item.id
-                      ? "border-black text-black bg-zinc-50"
-                      : "border-transparent text-zinc-400 hover:text-zinc-600 hover:border-zinc-200"
-                  }`}
+                  className={`block w-full text-left px-3 py-2 text-[11px] font-bold uppercase tracking-widest transition-all border-l-2 ${activeSection === item.id
+                    ? "border-black text-black bg-zinc-50"
+                    : "border-transparent text-zinc-400 hover:text-zinc-600 hover:border-zinc-200"
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -94,7 +93,7 @@ export default function PrivacyNoticePage() {
 
           {/* Main Content */}
           <main className="flex-1 max-w-4xl space-y-20">
-            
+
             {/* Intro */}
             <section id="intro">
               <p className="text-zinc-600 leading-7">
@@ -108,29 +107,29 @@ export default function PrivacyNoticePage() {
                 Key Terms You Should Know
               </h2>
               <div className="grid md:grid-cols-2 gap-x-12 gap-y-10">
-                <Term 
-                  title="Account" 
-                  desc="A unique account created for You to access our Service or parts of our Service." 
+                <Term
+                  title="Account"
+                  desc="A unique account created for You to access our Service or parts of our Service."
                 />
-                <Term 
-                  title="Personal Data" 
-                  desc="Any information that relates to an identified or identifiable individual. This includes name, email, phone number, etc." 
+                <Term
+                  title="Personal Data"
+                  desc="Any information that relates to an identified or identifiable individual. This includes name, email, phone number, etc."
                 />
-                <Term 
-                  title="Cookies" 
-                  desc="Small files that are placed on Your computer, mobile device or any other device by a website, containing the details of Your browsing history." 
+                <Term
+                  title="Cookies"
+                  desc="Small files that are placed on Your computer, mobile device or any other device by a website, containing the details of Your browsing history."
                 />
-                <Term 
-                  title="Data Controller" 
-                  desc="Refers to the company as the legal person which alone or jointly with others determines the purposes and means of the processing of Personal Data." 
+                <Term
+                  title="Data Controller"
+                  desc="Refers to the company as the legal person which alone or jointly with others determines the purposes and means of the processing of Personal Data."
                 />
-                <Term 
-                  title="Service Provider" 
-                  desc="Any natural or legal person who processes the data on behalf of the Company. Third-party companies employed to facilitate the Service." 
+                <Term
+                  title="Service Provider"
+                  desc="Any natural or legal person who processes the data on behalf of the Company. Third-party companies employed to facilitate the Service."
                 />
-                <Term 
-                  title="Usage Data" 
-                  desc="Data collected automatically, either generated by the use of the Service or from the Service infrastructure itself (e.g., duration of a page visit)." 
+                <Term
+                  title="Usage Data"
+                  desc="Data collected automatically, either generated by the use of the Service or from the Service infrastructure itself (e.g., duration of a page visit)."
                 />
               </div>
             </section>
@@ -201,20 +200,20 @@ export default function PrivacyNoticePage() {
                 We use Cookies and similar tracking technologies to track the activity on Our Service and store certain information. Tracking technologies used are beacons, tags, and scripts to collect and track information and to improve and analyze Our Service.
               </p>
               <div className="p-6 bg-yellow-50/50 border border-yellow-100 rounded-sm">
-                 <h4 className="text-xs font-bold uppercase tracking-widest text-yellow-700 mb-2">Note on Consent</h4>
-                 <p className="text-xs text-yellow-800 leading-relaxed">
-                   You can instruct Your browser to refuse all Cookies or to indicate when a Cookie is being sent. However, if You do not accept Cookies, You may not be able to use some parts of our Service.
-                 </p>
+                <h4 className="text-xs font-bold uppercase tracking-widest text-yellow-700 mb-2">Note on Consent</h4>
+                <p className="text-xs text-yellow-800 leading-relaxed">
+                  You can instruct Your browser to refuse all Cookies or to indicate when a Cookie is being sent. However, if You do not accept Cookies, You may not be able to use some parts of our Service.
+                </p>
               </div>
             </section>
 
-             {/* Sharing */}
-             <section id="sharing" className="scroll-mt-32 pb-20">
+            {/* Sharing */}
+            <section id="sharing" className="scroll-mt-32 pb-20">
               <h2 className="text-2xl font-light tracking-tight text-zinc-900 mb-8 pb-4 border-b border-zinc-100">
                 Sharing and Disclosure
               </h2>
               <p className="text-zinc-600 leading-7">
-                We may share Your personal information in the following situations: 
+                We may share Your personal information in the following situations:
                 <br /><br />
                 <strong>With Service Providers:</strong> To monitor and analyze the use of our Service, to contact You.
                 <br />

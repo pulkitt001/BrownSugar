@@ -132,82 +132,165 @@ export default function CheckoutPage() {
 
   // --- LOADING VIEW ---
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center font-black uppercase text-[10px] tracking-[0.3em] bg-white">
-      Verifying Brownsugar Session...
+    <div className="min-h-screen flex items-center justify-center font-black uppercase text-[10px] tracking-[0.3em] bg-white text-zinc-400">
+      Verifying Secure Session...
     </div>
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-6 py-32 bg-white">
-      <h1 className="text-4xl font-black uppercase tracking-tighter mb-16">Checkout</h1>
+    <div className="max-w-[1440px] mx-auto px-4 md:px-10 py-12 pt-24 md:pt-32 min-h-screen bg-white">
+      {/* HEADER */}
+      <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tighter mb-8 md:mb-12 flex items-center gap-4 text-zinc-900 border-b border-zinc-100 pb-6">
+        Secure Checkout
+      </h1>
 
-      <div className="grid lg:grid-cols-12 gap-16">
+      <div className="grid lg:grid-cols-12 gap-12 lg:gap-20">
         {/* LEFT: SHIPPING & PAYMENT */}
         <div className="lg:col-span-7 space-y-12">
-          <section>
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-gray-400">01. Shipping Address</h2>
-            <div className="p-8 border-2 border-gray-100 rounded-sm space-y-2">
+
+          {/* STEP 1: SHIPPING ADDRESS */}
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-zinc-400 flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[9px]">1</span>
+              Shipping Complete Address
+            </h2>
+
+            <div className="p-6 md:p-8 border border-zinc-200 bg-zinc-50/50 relative overflow-hidden group hover:border-zinc-300 transition-colors">
+              <div className="absolute top-0 left-0 w-1 h-full bg-black"></div>
               {profile ? (
-                <>
-                  <p className="font-black text-lg uppercase">{profile.full_name}</p>
-                  <p className="text-gray-600 text-sm leading-relaxed max-w-md">{profile.address}</p>
-                  <p className="text-gray-600 text-sm font-bold pt-2">{profile.mobile_number}</p>
-                </>
+                <div className="space-y-4">
+                  <div>
+                    <p className="font-black text-sm uppercase tracking-wider text-zinc-900">{profile.full_name}</p>
+                    <p className="text-zinc-500 text-[13px] leading-relaxed max-w-sm mt-2 font-medium">{profile.address}</p>
+                  </div>
+                  <div className="flex items-center gap-6 pt-4 border-t border-zinc-200/60">
+                    <p className="text-zinc-600 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                      {profile.mobile_number}
+                    </p>
+                  </div>
+                </div>
               ) : (
-                <p className="text-sm italic text-red-500">Address not found. Please update your profile.</p>
+                <div className="py-4">
+                  <p className="text-[11px] font-bold uppercase text-red-500 tracking-widest flex items-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                    Address Missing
+                  </p>
+                  <p className="text-[11px] text-zinc-500 mt-2 font-medium">Please add a shipping address in your profile to continue.</p>
+                </div>
               )}
+
               <button
                 onClick={() => router.push('/profile')}
-                className="text-[9px] font-black uppercase border-b border-black mt-4 hover:opacity-50 transition-all"
+                className="absolute right-6 top-6 text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-black transition-colors flex items-center gap-1"
               >
-                Edit Address
+                Edit <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
               </button>
             </div>
           </section>
 
-          <section>
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-gray-400">02. Payment Method</h2>
-            <div className="p-8 bg-gray-50 rounded-sm">
-              <p className="text-xs font-bold uppercase tracking-tight mb-6">Razorpay Secure (UPI, Cards, NetBanking)</p>
+          {/* STEP 2: PAYMENT METHOD */}
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-zinc-400 flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full border border-zinc-300 text-zinc-400 flex items-center justify-center text-[9px]">2</span>
+              Payment Processing
+            </h2>
+
+            <div className="border border-zinc-200 p-6 md:p-8">
+              <div className="flex items-start md:items-center justify-between flex-col md:flex-row gap-6 mb-8">
+                <div>
+                  <h3 className="text-[13px] font-black uppercase tracking-widest text-zinc-900 flex items-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>
+                    Razorpay Secure
+                  </h3>
+                  <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-2">Cards / UPI / NetBanking / Wallets</p>
+                </div>
+
+                <div className="flex gap-2">
+                  <div className="w-10 h-6 border border-zinc-200 rounded flex items-center justify-center text-[8px] font-black text-zinc-400">UPI</div>
+                  <div className="w-10 h-6 border border-zinc-200 rounded flex items-center justify-center text-[8px] font-black text-zinc-400">VISA</div>
+                  <div className="w-10 h-6 border border-zinc-200 rounded flex items-center justify-center text-[8px] font-black text-zinc-400">MC</div>
+                </div>
+              </div>
+
+              <div className="bg-zinc-50 p-4 border border-zinc-100 flex items-center gap-3 mb-8">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-600"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></svg>
+                <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Encrypted 256-bit SSL Connection</p>
+              </div>
+
               <button
                 onClick={handlePayment}
-                disabled={payLoading || !cartItems?.length}
-                className="w-full bg-black text-white py-5 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-gray-900 transition-all disabled:bg-gray-300"
+                disabled={payLoading || !cartItems?.length || !profile}
+                className="w-full bg-black text-white py-6 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-800 transition-all disabled:bg-zinc-300 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl active:scale-[0.98]"
               >
-                {payLoading ? "PROCESSING..." : `PAY ₹${cartTotal}`}
+                {payLoading ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    PROCESSING...
+                  </span>
+                ) : (
+                  <>AUTHORIZE PAYMENT — ₹{cartTotal}</>
+                )}
+                {!payLoading && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}
               </button>
             </div>
           </section>
         </div>
 
         {/* RIGHT: ORDER SUMMARY */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-32 bg-gray-50 p-8 rounded-sm">
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-8">Order Summary</h2>
-            <div className="space-y-6 mb-8 border-b pb-8 border-gray-200">
-              {/* 🔹 FIXED: Using optional chaining and correct variable name */}
+        <div className="lg:col-span-5 relative">
+          <div className="sticky top-32 bg-zinc-50 border border-zinc-200 p-8 md:p-10 animate-in fade-in slide-in-from-right-8 duration-700">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-8 text-black border-b border-zinc-200 pb-4 flex justify-between items-end">
+              Order Summary
+              <span className="text-[9px] text-zinc-400 tracking-widest">{cartItems?.length || 0} ITEMS</span>
+            </h2>
+
+            <div className="space-y-6 mb-10 min-h-[150px]">
               {cartItems?.map((item: any) => (
-                <div key={item.slug || item.id} className="flex justify-between items-center">
-                  <div>
-                    <p className="text-xs font-black uppercase">{item.name}</p>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase">Qty: {item.quantity}</p>
+                <div key={item.slug || item.id} className="flex gap-4 group">
+                  <div className="w-16 h-20 bg-white border border-zinc-100 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
+                    {/* Placeholder div if no image loaded from cart contextual structure; in Brownsugar usually item.image exists */}
+                    {item.image ? (
+                      <img src={item.image} alt={item.name} className="w-full h-full object-contain p-2 mix-blend-multiply group-hover:scale-110 transition-transform duration-500" />
+                    ) : (
+                      <div className="text-[8px] font-bold text-zinc-300 uppercase">IMG</div>
+                    )}
+                    <span className="absolute top-0 right-0 bg-black text-white text-[8px] font-black w-4 h-4 flex items-center justify-center">
+                      {item.quantity}
+                    </span>
                   </div>
-                  <p className="text-xs font-black">₹{item.price * item.quantity}</p>
+
+                  <div className="flex-1 flex flex-col justify-between py-1">
+                    <p className="text-[11px] font-black uppercase leading-tight text-zinc-900 tracking-wider">
+                      {item.name}
+                    </p>
+                    <p className="text-[12px] font-bold text-zinc-900 tracking-tight">
+                      ₹{item.price * item.quantity}
+                    </p>
+                  </div>
                 </div>
               ))}
 
               {!cartItems?.length && (
-                <p className="text-[10px] uppercase font-bold text-gray-400">Your cart is currently empty</p>
+                <div className="h-full flex flex-col items-center justify-center text-center py-8">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-zinc-300 mb-3"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
+                  <p className="text-[9px] uppercase font-black tracking-widest text-zinc-400">Cart is empty</p>
+                </div>
               )}
             </div>
 
-            <div className="space-y-4">
-              <div className="flex justify-between text-xs font-bold uppercase text-gray-500">
-                <span>Shipping</span>
-                <span className="text-black">FREE</span>
+            <div className="space-y-4 text-[11px] font-bold uppercase tracking-widest text-zinc-500 border-t border-zinc-200 pt-8">
+              <div className="flex justify-between">
+                <span>Subtotal</span>
+                <span className="text-zinc-900">₹{cartTotal}</span>
               </div>
-              <div className="flex justify-between text-lg font-black uppercase pt-4 border-t border-gray-100 mt-4">
-                <span>Total</span>
+              <div className="flex justify-between">
+                <span>Shipping</span>
+                <span className="text-green-600 font-black">COMPLIMENTARY</span>
+              </div>
+
+              <div className="flex justify-between text-sm md:text-base font-black uppercase tracking-tighter text-black pt-6 mt-4 border-t border-zinc-200">
+                <span>Total Due</span>
                 <span>₹{cartTotal}</span>
               </div>
             </div>

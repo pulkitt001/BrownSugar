@@ -53,7 +53,7 @@ export default function CartPage() {
 
   const handleCheckout = () => {
     if (!user) {
-      router.push('/login?redirect=/checkout');
+      router.push('/cart?openAuth=true&next=/checkout');
     } else {
       router.push('/checkout');
     }
