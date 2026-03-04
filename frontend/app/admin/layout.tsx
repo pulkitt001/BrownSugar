@@ -67,6 +67,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { name: 'Products', href: '/admin/products', icon: ShoppingBag },
         { name: 'Orders', href: '/admin/orders', icon: Package },
         { name: 'Customers', href: '/admin/users', icon: Users },
+        { name: 'Distributor Queries', href: '/admin/distributor-queries', icon: Package },
     ];
 
     return (

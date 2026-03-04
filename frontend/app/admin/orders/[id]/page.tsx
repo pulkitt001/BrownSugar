@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ArrowLeft, Package, User, MapPin, CreditCard } from 'lucide-react';
 import Link from 'next/link';
@@ -21,15 +21,16 @@ interface OrderDetail {
 interface UserProfile {
     full_name: string;
     email: string;
-    phone_number: string;
+    mobile_number: string; // Changed from phone_number
 }
 
-export default function OrderDetails({ params }: { params: { id: string } }) {
+export default function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
+    const resolvedParams = React.use(params);
+    const orderId = resolvedParams.id;
+
     const [order, setOrder] = useState<OrderDetail | null>(null);
     const [user, setUser] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
-
-    const orderId = params.id;
 
     useEffect(() => {
         const fetchOrderDetails = async () => {
@@ -54,7 +55,7 @@ export default function OrderDetails({ params }: { params: { id: string } }) {
             if (orderData.user_id) {
                 const { data: userData, error: userError } = await supabase
                     .from('profiles')
-                    .select('full_name, email, phone_number')
+                    .select('full_name, email, mobile_number') // Changed from phone_number
                     .eq('id', orderData.user_id)
                     .single();
 
@@ -159,7 +160,7 @@ export default function OrderDetails({ params }: { params: { id: string } }) {
                             </div>
                             <div>
                                 <p className="text-gray-500">Phone</p>
-                                <p className="font-medium text-gray-900">{user?.phone_number || 'N/A'}</p>
+                                <p className="font-medium text-gray-900">{user?.mobile_number || 'N/A'}</p>
                             </div>
                         </div>
                     </div>
@@ -189,7 +190,7 @@ export default function OrderDetails({ params }: { params: { id: string } }) {
                             <span className="text-sm text-gray-500">Status</span>
                             <span className={`px-2 py-1 rounded text-xs font-medium ${order.payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                                 }`}>
-                                {order.payment_status.toUpperCase()}
+                                {(order.payment_status || 'unknown').toUpperCase()}
                             </span>
                         </div>
                     </div>

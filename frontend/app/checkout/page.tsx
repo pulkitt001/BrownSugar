@@ -13,8 +13,21 @@ export default function CheckoutPage() {
 
   const [loading, setLoading] = useState(true);
   const [payLoading, setPayLoading] = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
+  const [addresses, setAddresses] = useState<any[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState<any>(null);
+  const [isAddingNewAddress, setIsAddingNewAddress] = useState(false);
+  const [addressForm, setAddressForm] = useState({
+    full_name: '',
+    mobile_number: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
+    is_default: false
+  });
 
   useEffect(() => {
     const initializeCheckout = async () => {
@@ -29,19 +42,93 @@ export default function CheckoutPage() {
 
       setUser(session.user);
 
-      // 2. Fetch Profile Address/Phone from Supabase
+      // 2. Fetch User Profile
       const { data: profileData } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', session.user.id)
         .single();
-
       setProfile(profileData);
+
+      // 3. Fetch User Addresses
+      const { data: addrData } = await supabase
+        .from('user_addresses')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('is_default', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (addrData && addrData.length > 0) {
+        setAddresses(addrData);
+        setSelectedAddress(addrData[0]); // Select the first one (usually default)
+      } else {
+        // Fallback: If no addresses in addresses book, try to seed one from profile if it has full address data
+        if (profileData && profileData.address && profileData.address.trim() !== '') {
+          const fallbackAddr = {
+            id: 'fallback-profile',
+            full_name: profileData.full_name,
+            mobile_number: profileData.mobile_number,
+            address: profileData.address,
+            city: profileData.city || '',
+            state: profileData.state || '',
+            pincode: profileData.pincode || ''
+          };
+          setAddresses([fallbackAddr]);
+          setSelectedAddress(fallbackAddr);
+        } else {
+          setIsAddingNewAddress(true);
+        }
+      }
       setLoading(false);
     };
 
     initializeCheckout();
   }, [router]);
+
+  const saveNewAddress = async () => {
+    if (!addressForm.full_name || !addressForm.mobile_number || !addressForm.address) {
+      alert("Please fill out all required fields.");
+      return;
+    }
+    setSaveLoading(true);
+
+    const isFirstAddress = addresses.length === 0;
+
+    const newAddrObj = {
+      user_id: user.id,
+      full_name: addressForm.full_name,
+      mobile_number: addressForm.mobile_number,
+      address: addressForm.address,
+      city: addressForm.city,
+      state: addressForm.state,
+      pincode: addressForm.pincode,
+      is_default: addressForm.is_default || isFirstAddress // Make default if it's the first time
+    };
+
+    const { data, error } = await supabase
+      .from('user_addresses')
+      .insert([newAddrObj])
+      .select()
+      .single();
+
+    setSaveLoading(false);
+
+    // Check if error is because table doesn't exist yet (admin hasn't run sql script)
+    if (error && error.message.includes('relation "public.user_addresses" does not exist')) {
+      alert("System Error: The user_addresses table has not been created in the database yet. Please run the create_user_addresses_table.sql script.");
+      return;
+    } else if (error) {
+      alert("Error saving address: " + error.message);
+    } else if (data) {
+      const newAddressesList = [data, ...addresses];
+      setAddresses(newAddressesList);
+      setSelectedAddress(data);
+      setIsAddingNewAddress(false);
+
+      // Reset form
+      setAddressForm({ full_name: '', mobile_number: '', address: '', city: '', state: '', pincode: '', is_default: false });
+    }
+  };
 
   // --- RAZORPAY SDK LOADER ---
   const loadScript = (src: string) => {
@@ -100,7 +187,14 @@ export default function CheckoutPage() {
             amount: cartTotal,
             currency: 'INR', // Added currency field
             status: 'paid',
-            items: cartItems // Save snapshot of items
+            items: cartItems, // Save snapshot of items
+            shipping_address: {
+              line1: selectedAddress?.address || "",
+              city: selectedAddress?.city || "",
+              state: selectedAddress?.state || "",
+              postal_code: selectedAddress?.pincode || "",
+              country: "India"
+            } // Save snapshot of address
           });
 
           if (!error) {
@@ -113,9 +207,9 @@ export default function CheckoutPage() {
           }
         },
         prefill: {
-          name: profile?.full_name || "",
+          name: selectedAddress?.full_name || user?.user_metadata?.full_name || "",
           email: user?.email || "",
-          contact: profile?.mobile_number || "",
+          contact: selectedAddress?.mobile_number || "",
         },
         theme: { color: "#000000" },
       };
@@ -155,37 +249,142 @@ export default function CheckoutPage() {
               Shipping Complete Address
             </h2>
 
-            <div className="p-6 md:p-8 border border-zinc-200 bg-zinc-50/50 relative overflow-hidden group hover:border-zinc-300 transition-colors">
-              <div className="absolute top-0 left-0 w-1 h-full bg-black"></div>
-              {profile ? (
-                <div className="space-y-4">
-                  <div>
-                    <p className="font-black text-sm uppercase tracking-wider text-zinc-900">{profile.full_name}</p>
-                    <p className="text-zinc-500 text-[13px] leading-relaxed max-w-sm mt-2 font-medium">{profile.address}</p>
+            <div className="border border-zinc-200 bg-zinc-50/50 relative group transition-colors">
+              <div className="absolute top-0 left-0 w-1 h-full bg-black z-10"></div>
+
+              {!isAddingNewAddress && addresses.length > 0 ? (
+                <div className="p-6 md:p-8">
+                  {/* Address List */}
+                  <div className="space-y-4 mb-6">
+                    {addresses.map((addr) => (
+                      <div
+                        key={addr.id}
+                        onClick={() => setSelectedAddress(addr)}
+                        className={`p-4 border cursor-pointer transition-all ${selectedAddress?.id === addr.id ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200 bg-white hover:border-zinc-400'}`}
+                      >
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${selectedAddress?.id === addr.id ? 'border-black' : 'border-zinc-300'}`}>
+                              {selectedAddress?.id === addr.id && <div className="w-2 h-2 rounded-full bg-black"></div>}
+                            </div>
+                            <p className="font-black text-sm uppercase tracking-wider text-zinc-900 flex items-center gap-2">
+                              {addr.full_name}
+                              {addr.is_default && <span className="px-2 py-0.5 bg-zinc-200 text-zinc-600 text-[8px] rounded-sm">DEFAULT</span>}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="pl-7 space-y-2">
+                          <p className="text-zinc-500 text-[13px] leading-relaxed max-w-sm font-medium">
+                            {addr.address}, {addr.city}, {addr.state} - {addr.pincode}
+                          </p>
+                          <p className="text-zinc-600 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                            {addr.mobile_number}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex items-center gap-6 pt-4 border-t border-zinc-200/60">
-                    <p className="text-zinc-600 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
-                      {profile.mobile_number}
-                    </p>
-                  </div>
+
+                  <button
+                    onClick={() => setIsAddingNewAddress(true)}
+                    className="mt-4 text-[10px] font-black uppercase tracking-widest text-zinc-600 hover:text-black hover:bg-zinc-100 transition-colors flex items-center gap-2 px-4 py-3 border border-zinc-200 bg-white"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Add New Address
+                  </button>
                 </div>
               ) : (
-                <div className="py-4">
-                  <p className="text-[11px] font-bold uppercase text-red-500 tracking-widest flex items-center gap-2">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
-                    Address Missing
-                  </p>
-                  <p className="text-[11px] text-zinc-500 mt-2 font-medium">Please add a shipping address in your profile to continue.</p>
+                <div className="p-6 md:p-8 bg-white border-l border-transparent relative z-0">
+                  <h3 className="text-xs font-bold uppercase tracking-widest mb-4">Add New Address</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="md:col-span-2">
+                      <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">Full Name</label>
+                      <input
+                        type="text"
+                        value={addressForm.full_name}
+                        onChange={(e) => setAddressForm({ ...addressForm, full_name: e.target.value })}
+                        className="w-full border border-zinc-200 px-4 py-3 text-sm focus:outline-none focus:border-black transition-colors"
+                        required
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">Phone Number</label>
+                      <input
+                        type="tel"
+                        value={addressForm.mobile_number}
+                        onChange={(e) => setAddressForm({ ...addressForm, mobile_number: e.target.value })}
+                        className="w-full border border-zinc-200 px-4 py-3 text-sm focus:outline-none focus:border-black transition-colors"
+                        required
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">Complete Address (House No, Building, Street)</label>
+                      <input
+                        type="text"
+                        value={addressForm.address}
+                        onChange={(e) => setAddressForm({ ...addressForm, address: e.target.value })}
+                        className="w-full border border-zinc-200 px-4 py-3 text-sm focus:outline-none focus:border-black transition-colors"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">City</label>
+                      <input
+                        type="text"
+                        value={addressForm.city}
+                        onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
+                        className="w-full border border-zinc-200 px-4 py-3 text-sm focus:outline-none focus:border-black transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">State</label>
+                      <input
+                        type="text"
+                        value={addressForm.state}
+                        onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
+                        className="w-full border border-zinc-200 px-4 py-3 text-sm focus:outline-none focus:border-black transition-colors"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">Pincode</label>
+                      <input
+                        type="text"
+                        value={addressForm.pincode}
+                        onChange={(e) => setAddressForm({ ...addressForm, pincode: e.target.value })}
+                        className="w-full border border-zinc-200 px-4 py-3 text-sm focus:outline-none focus:border-black transition-colors"
+                      />
+                    </div>
+                    <div className="md:col-span-2 flex items-center gap-2 mt-2">
+                      <input
+                        type="checkbox"
+                        id="default_addr"
+                        checked={addressForm.is_default || addresses.length === 0}
+                        onChange={(e) => setAddressForm({ ...addressForm, is_default: e.target.checked })}
+                        className="w-4 h-4 accent-black"
+                      />
+                      <label htmlFor="default_addr" className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 cursor-pointer">Set as default address</label>
+                    </div>
+                  </div>
+                  <div className="mt-6 flex gap-4">
+                    <button
+                      onClick={saveNewAddress}
+                      disabled={saveLoading}
+                      className="bg-black text-white px-6 py-3 text-[10px] font-bold uppercase tracking-widest hover:bg-zinc-800 transition-colors disabled:opacity-50"
+                    >
+                      {saveLoading ? 'Saving...' : 'Save & Use This Address'}
+                    </button>
+                    {addresses.length > 0 && (
+                      <button
+                        onClick={() => setIsAddingNewAddress(false)}
+                        className="px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-black transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
-
-              <button
-                onClick={() => router.push('/profile')}
-                className="absolute right-6 top-6 text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-black transition-colors flex items-center gap-1"
-              >
-                Edit <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-              </button>
             </div>
           </section>
 
@@ -220,7 +419,7 @@ export default function CheckoutPage() {
 
               <button
                 onClick={handlePayment}
-                disabled={payLoading || !cartItems?.length || !profile}
+                disabled={payLoading || !cartItems?.length || !selectedAddress || isAddingNewAddress}
                 className="w-full bg-black text-white py-6 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-800 transition-all disabled:bg-zinc-300 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl active:scale-[0.98]"
               >
                 {payLoading ? (

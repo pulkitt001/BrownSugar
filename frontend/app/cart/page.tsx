@@ -14,21 +14,43 @@ export default function CartPage() {
 
   // 🔹 AUTH STATES
   const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
-  // 🔹 SYNC AUTH STATE
+  // 🔹 SYNC AUTH STATE & PROFILE
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       setUser(session?.user || null);
+
+      if (session?.user) {
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('address')
+          .eq('id', session.user.id)
+          .single();
+        setProfile(profileData);
+      } else {
+        setProfile(null);
+      }
       setIsAuthLoading(false);
     };
 
     checkAuth();
 
     // Listen for sign-in/sign-out events
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setUser(session?.user || null);
+      if (session?.user) {
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('address')
+          .eq('id', session.user.id)
+          .single();
+        setProfile(profileData);
+      } else {
+        setProfile(null);
+      }
       setIsAuthLoading(false);
     });
 
@@ -211,13 +233,12 @@ export default function CartPage() {
               <p className="text-[9px] text-gray-400 uppercase font-bold tracking-widest text-right mt-1">Inclusive of all taxes</p>
             </div>
 
-            {/* CHECKOUT BUTTON */}
             <button
               onClick={handleCheckout}
               disabled={isAuthLoading}
               className="w-full bg-black text-white py-5 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-800 transition-all flex items-center justify-center gap-3 disabled:bg-gray-300 disabled:cursor-not-allowed shadow-xl active:scale-[0.98]"
             >
-              {isAuthLoading ? "VERIFYING..." : "PROCEED TO PAY"}
+              {isAuthLoading ? "VERIFYING..." : (!user ? "PROCEED TO PAY" : (!profile?.address || profile.address.trim() === '' ? "ADD ADDRESS TO CONTINUE" : "PROCEED TO PAY"))}
               {!isAuthLoading && <Lock size={14} />}
             </button>
 

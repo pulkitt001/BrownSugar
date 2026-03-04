@@ -7,19 +7,18 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 
 interface Order {
-    id: number;
+    id: string; // Changed to string (UUID)
     created_at: string;
     amount: number;
     status: string;
     payment_status: string;
-    user_id: string; // To fetch user details if needed
+    user_id: string;
     items: any[];
 }
 
 export default function OrdersManagement() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
-
 
     const fetchOrders = async () => {
         setLoading(true);
@@ -38,9 +37,9 @@ export default function OrdersManagement() {
 
     useEffect(() => {
         fetchOrders();
-    }, [supabase]);
+    }, []);
 
-    const updateStatus = async (id: number, newStatus: string) => {
+    const updateStatus = async (id: string, newStatus: string) => { // Changed type to string
         try {
             const { error } = await supabase
                 .from('orders')
