@@ -218,23 +218,27 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
 
         <motion.div
           initial={{ scale: 0.98, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.98, opacity: 0 }}
-          className="relative w-full max-w-[440px] bg-white shadow-2xl overflow-hidden rounded-sm"
+          className="relative w-full max-w-[420px] bg-white shadow-2xl overflow-hidden rounded-2xl"
         >
-          <button onClick={handleClose} className="absolute right-6 top-6 text-gray-400 hover:text-black z-10 transition-colors">
+          <button onClick={handleClose} className="absolute right-4 top-4 text-gray-400 hover:text-black z-10 transition-colors bg-white/50 backdrop-blur-sm p-1 rounded-full">
             <X size={20} />
           </button>
 
-          <div className="p-10 lg:p-14">
-            <div className="mb-8">
-              <h2 className="text-[10px] font-bold uppercase tracking-[0.4em] text-gray-400 mb-2">Brownsugar</h2>
-              <h1 className="text-3xl font-light tracking-tight text-black italic lowercase">
-                {step === 'REGISTER' ? 'finish setup' : step === 'OTP' ? 'verification' : 'member login'}
-              </h1>
-            </div>
+          {/* Modal Header/Banner */}
+          <div className="bg-gray-50 border-b border-gray-100 p-6 sm:p-8 text-center relative">
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.3em] text-gray-500 mb-2">Brownsugar</h2>
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+              {step === 'REGISTER' ? 'Complete Profile' : step === 'OTP' ? 'Verify OTP' : 'Login \/ Signup'}
+            </h1>
+            <p className="text-sm text-gray-500 mt-2">
+              {step === 'REGISTER' ? 'Just a few more details' : step === 'OTP' ? `Sent exclusively to ${email}` : 'Access your skincare journey'}
+            </p>
+          </div>
 
+          <div className="p-6 sm:p-8">
             {error && (
-              <div className="mb-6 text-[10px] font-bold text-red-500 uppercase tracking-widest bg-red-50 p-3 border-l-2 border-red-500">
-                {error}
+              <div className="mb-6 flex p-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 shadow-sm items-center gap-2">
+                <span className="font-semibold text-red-900 uppercase tracking-widest text-[10px]">Error:</span> {error}
               </div>
             )}
 
@@ -243,7 +247,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
               <div className="mb-8">
                 <button
                   onClick={handleGoogleLogin}
-                  className="relative w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all py-4 group"
+                  className="w-full flex items-center justify-center gap-3 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-black transition-all py-3.5 shadow-sm group"
                 >
                   {/* Google SVG Logo */}
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -264,17 +268,17 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                       fill="#EA4335"
                     />
                   </svg>
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-gray-600 group-hover:text-black transition-colors">
+                  <span className="text-sm font-semibold text-gray-700 group-hover:text-black transition-colors">
                     Continue with Google
                   </span>
                 </button>
 
-                <div className="relative flex items-center justify-center mt-8">
+                <div className="relative flex items-center justify-center mt-6 mb-2">
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-gray-100"></div>
                   </div>
                   <div className="relative bg-white px-4">
-                    <span className="text-[9px] font-black uppercase text-gray-300 tracking-widest">Or login with email</span>
+                    <span className="text-xs text-gray-400 font-medium">or use your email</span>
                   </div>
                 </div>
               </div>
@@ -286,12 +290,12 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                   step === "OTP" ? handleVerifyOtp :
                     handleCompleteRegistration
               }
-              className="space-y-6"
+              className="space-y-5"
             >
               {/* EMAIL FIELD */}
-              <div className="border-b border-gray-100 focus-within:border-black transition-colors">
-                <label className="text-[9px] font-black uppercase text-gray-400">
-                  Email
+              <div className="space-y-1">
+                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 ml-1">
+                  Email Address
                 </label>
                 <input
                   type="email"
@@ -299,33 +303,35 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                   disabled={step !== "EMAIL"}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent outline-none text-sm disabled:opacity-50 text-black placeholder:text-gray-300"
+                  placeholder="Enter your email"
+                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all text-sm disabled:opacity-50 disabled:bg-gray-50 text-gray-900 placeholder:text-gray-300"
                 />
               </div>
 
               {/* OTP FIELD */}
               {step === "OTP" && (
-                <div className="border-b border-gray-100 animate-in fade-in slide-in-from-bottom-2 focus-within:border-black transition-colors">
-                  <label className="text-[9px] font-black uppercase text-gray-400">
+                <div className="space-y-1 animate-in fade-in slide-in-from-bottom-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 ml-1">
                     Enter OTP
                   </label>
                   <input
                     type="text"
-                    placeholder="6-digit code"
+                    placeholder="6-digit secure code"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     required
                     autoFocus
-                    className="w-full py-2 bg-transparent outline-none text-sm tracking-widest text-black placeholder:text-gray-300"
+                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all text-sm tracking-[0.2em] font-medium text-gray-900 placeholder:text-gray-300"
                   />
+                  <p className="text-xs text-center text-gray-400 mt-3 pt-2">Please check your inbox & spam folder.</p>
                 </div>
               )}
 
               {/* REGISTER FIELDS */}
               {step === "REGISTER" && (
-                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
-                  <div className="border-b border-gray-100 focus-within:border-black transition-colors">
-                    <label className="text-[9px] font-black uppercase text-gray-400">
+                <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 ml-1">
                       Full Name
                     </label>
                     <input
@@ -334,35 +340,47 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                       onChange={(e) => setFullName(e.target.value)}
                       required
                       autoFocus
-                      className="w-full py-2 bg-transparent outline-none text-sm text-black placeholder:text-gray-300"
+                      placeholder="Enter full name"
+                      className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all text-sm text-gray-900 placeholder:text-gray-300"
                     />
                   </div>
-                  <div className="border-b border-gray-100 focus-within:border-black transition-colors">
-                    <label className="text-[9px] font-black uppercase text-gray-400">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 ml-1">
                       Phone Number
                     </label>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      required
-                      placeholder="+91..."
-                      className="w-full py-2 bg-transparent outline-none text-sm text-black placeholder:text-gray-300"
-                    />
+                    <div className="flex">
+                      <span className="inline-flex items-center px-4 rounded-l-xl border border-r-0 border-gray-200 bg-gray-50 text-gray-500 sm:text-sm font-medium">
+                        +91
+                      </span>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        required
+                        placeholder="10-digit mobile number"
+                        className="flex-1 min-w-0 block w-full px-4 py-3 bg-white border border-gray-200 rounded-none rounded-r-xl focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all text-sm text-gray-900 placeholder:text-gray-300"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
 
-              <button disabled={loading} className="w-full bg-[#fb6900] text-white py-5 hover:bg-black transition-colors text-[11px] font-bold uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed">
+              <button disabled={loading} className="w-full bg-[#fb6900] text-white py-3.5 mt-2 rounded-xl border border-transparent shadow-sm hover:shadow-md hover:bg-[#e05e00] transition-all text-sm font-bold uppercase tracking-widest disabled:opacity-70 disabled:cursor-not-allowed">
                 {loading
-                  ? "PLEASE WAIT..."
+                  ? "PROCESSING..."
                   : step === "EMAIL"
-                    ? "SEND OTP"
+                    ? "CONTINUE"
                     : step === "OTP"
                       ? "VERIFY & LOGIN"
-                      : "COMPLETE SIGNUP"}
+                      : "COMPLETE SETUP"}
               </button>
             </form>
+
+            {step === "EMAIL" && (
+              <p className="text-[10px] text-center text-gray-400 mt-6 leading-relaxed">
+                By continuing, you agree to Brownsugar's <br /> <a href="/terms" className="underline hover:text-gray-600">Terms of Service</a> and <a href="/privacy-policy" className="underline hover:text-gray-600">Privacy Policy</a>
+              </p>
+            )}
           </div>
         </motion.div>
       </div>

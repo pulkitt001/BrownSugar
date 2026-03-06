@@ -11,7 +11,8 @@ import {
     Package,
     LogOut,
     Menu,
-    X
+    X,
+    Mail
 } from 'lucide-react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -67,6 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { name: 'Products', href: '/admin/products', icon: ShoppingBag },
         { name: 'Orders', href: '/admin/orders', icon: Package },
         { name: 'Customers', href: '/admin/users', icon: Users },
+        { name: 'Messages', href: '/admin/messages', icon: Mail },
         { name: 'Distributor Queries', href: '/admin/distributor-queries', icon: Package },
     ];
 

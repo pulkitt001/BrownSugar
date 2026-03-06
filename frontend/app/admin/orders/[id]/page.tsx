@@ -68,6 +68,20 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
         fetchOrderDetails();
     }, [orderId, supabase]);
 
+    const updateStatus = async (newStatus: string) => {
+        try {
+            const { error } = await supabase
+                .from('orders')
+                .update({ status: newStatus })
+                .eq('id', orderId);
+            if (error) throw error;
+            setOrder((prev: any) => prev ? { ...prev, status: newStatus } : null);
+        } catch (error) {
+            console.error('Error updating status:', error);
+            alert('Failed to update status');
+        }
+    };
+
     if (loading) return <div className="p-6">Loading details...</div>;
     if (!order) return <div className="p-6">Order not found.</div>;
 
@@ -86,16 +100,34 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
 
     return (
         <div className="max-w-5xl mx-auto space-y-6 pb-10">
-            <div className="flex items-center space-x-4 mb-2">
-                <Link href="/admin/orders" className="text-gray-500 hover:text-gray-700">
-                    <ArrowLeft className="w-6 h-6" />
-                </Link>
-                <h1 className="text-2xl font-bold text-gray-800">Order #{order.id}</h1>
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${order.status === 'delivered' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-800'
-                    }`}>
-                    {order.status.toUpperCase()}
-                </span>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
+                <div className="flex items-center space-x-4">
+                    <Link href="/admin/orders" className="text-gray-500 hover:text-gray-700">
+                        <ArrowLeft className="w-6 h-6" />
+                    </Link>
+                    <h1 className="text-2xl font-bold text-gray-800">Order #{order.id}</h1>
+                </div>
+
+                {/* Admin Status Manipulator Buttons */}
+                <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-lg shadow-sm border border-gray-200">
+                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-2">Update Status:</span>
+                    {['pending', 'processing', 'shipped', 'delivered', 'cancelled'].map((statusOption) => (
+                        <button
+                            key={statusOption}
+                            onClick={() => updateStatus(statusOption)}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${order.status === statusOption
+                                    ? statusOption === 'delivered' ? 'bg-green-500 text-white shadow-sm'
+                                        : statusOption === 'cancelled' ? 'bg-red-500 text-white shadow-sm'
+                                            : 'bg-black text-white shadow-sm'
+                                    : 'bg-transparent text-gray-500 hover:bg-gray-100'
+                                }`}
+                        >
+                            {statusOption.toUpperCase()}
+                        </button>
+                    ))}
+                </div>
             </div>
+
             <p className="text-gray-500 ml-10">
                 Placed on {format(new Date(order.created_at), 'MMMM dd, yyyy')} at {format(new Date(order.created_at), 'hh:mm a')}
             </p>
