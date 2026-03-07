@@ -1,13 +1,43 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ProductCard from '@/components/ProductCard';
-import { products } from '@/data/products';
+import { supabase } from '@/lib/supabase';
+
+interface Product {
+  slug: string;
+  name: string;
+  title: string;
+  price: string | number;
+  mrp?: string | number;
+  concern?: string;
+  images: string[];
+  ratingStats?: { average: number; totalCount: number };
+  [key: string]: any;
+}
 
 export default function ShopPage() {
   const [filter, setFilter] = useState('All');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      setLoading(true);
+      const { data, error } = await supabase.from('products').select('*');
+
+      if (!error && data) {
+        setProducts(data);
+      } else {
+        console.error("Error fetching shop products:", error);
+      }
+      setLoading(false);
+    };
+
+    fetchProducts();
+  }, []);
 
   // 🔹 Unique concerns for the clinical filter menu
-  const categories = ['All', ...new Set(products.map(p => p.concern))];
+  const categories = ['All', ...new Set(products.map(p => p.concern).filter(Boolean) as string[])];
 
   const filteredProducts = filter === 'All'
     ? products
@@ -41,8 +71,8 @@ export default function ShopPage() {
               key={cat}
               onClick={() => setFilter(cat)}
               className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-full border transition-all whitespace-nowrap ${filter === cat
-                  ? "bg-black text-white border-black"
-                  : "bg-white text-gray-400 border-gray-200 hover:border-black hover:text-black"
+                ? "bg-black text-white border-black"
+                : "bg-white text-gray-400 border-gray-200 hover:border-black hover:text-black"
                 }`}
             >
               {cat}
@@ -56,13 +86,20 @@ export default function ShopPage() {
           🔹 3 Columns on Tablets
           🔹 4 Columns on Desktop
       */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8 lg:gap-10">
-        {filteredProducts.map((product) => (
-          <div key={product.slug} className="w-full">
-            <ProductCard {...product} />
-          </div>
-        ))}
-      </div>
+      {loading ? (
+        <div className="py-20 text-center flex flex-col items-center justify-center">
+          <div className="w-8 h-8 border-4 border-gray-200 border-t-black rounded-full animate-spin mb-4"></div>
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-gray-400">Loading Clinical Grade Products...</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8 lg:gap-10">
+          {filteredProducts.map((product) => (
+            <div key={product.slug} className="w-full">
+              <ProductCard {...product} price={product.price?.toString()} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* --- EMPTY STATE --- */}
       {filteredProducts.length === 0 && (

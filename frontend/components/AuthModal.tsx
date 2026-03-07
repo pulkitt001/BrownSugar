@@ -226,7 +226,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
 
           {/* Modal Header/Banner */}
           <div className="bg-gray-50 border-b border-gray-100 p-6 sm:p-8 text-center relative">
-            <h2 className="text-[12px] font-bold uppercase tracking-[0.3em] text-gray-500 mb-2">Brownsugar</h2>
+            <img src="/BS_assets/BS_LOGO.PNG" alt="Brownsugar" className="h-8 md:h-18 w-auto mx-auto mb-4 object-contain" />
             <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
               {step === 'REGISTER' ? 'Complete Profile' : step === 'OTP' ? 'Verify OTP' : 'Login \/ Signup'}
             </h1>

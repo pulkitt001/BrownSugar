@@ -6,23 +6,73 @@ import { products } from '@/data/products';
 import { useCart } from '@/context/CartContext';
 import ProductCard from '@/components/ProductCard';
 import { notFound } from 'next/navigation';
-import React, { useState, use, useRef } from 'react';
+import React, { useState, use, useRef, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import { products as fallbackProducts } from '@/data/products';
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const product = products.find((p) => p.slug === slug);
 
-  if (!product) return notFound();
+  const [product, setProduct] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [allProducts, setAllProducts] = useState<any[]>([]);
+
+  useEffect(() => {
+    const loadProductContext = async () => {
+      // Fetch current product
+      const { data: currentProduct, error: productError } = await supabase
+        .from('products')
+        .select('*')
+        .eq('slug', slug)
+        .single();
+
+      if (!productError && currentProduct) {
+        setProduct(currentProduct);
+      } else {
+        // Fallback for demo purposes if DB misses
+        const fallback = fallbackProducts.find(p => p.slug === slug);
+        if (fallback) setProduct(fallback);
+      }
+
+      // Fetch related products for slider
+      const { data: related, error: relatedErr } = await supabase
+        .from('products')
+        .select('name, slug, images, price, concern')
+        .neq('slug', slug)
+        .limit(10);
+
+      if (!relatedErr && related) {
+        setAllProducts(related);
+      } else {
+        setAllProducts(fallbackProducts.filter(p => p.slug !== slug));
+      }
+
+      setLoading(false);
+    };
+
+    loadProductContext();
+  }, [slug]);
 
   const { addToCart } = useCart();
-  const [mainImage, setMainImage] = useState(product.images[0]);
+  const [mainImage, setMainImage] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
+  const sliderRef = useRef<HTMLDivElement>(null);
 
-  // Dynamic calculations
-  const mrp = Number(product.price) + 300;
-  const discount = Math.round((300 / mrp) * 100);
+  // Initialize main image safely when product loads
+  useEffect(() => {
+    if (product?.images?.length > 0) {
+      setMainImage(product.images[0]);
+    }
+  }, [product]);
 
-  const sliderRef = useRef<HTMLDivElement>(null); // 🔹 Ref for the slider container
+  if (loading) return <div className="min-h-screen flex items-center justify-center font-black uppercase text-[10px] tracking-[0.3em] bg-white text-zinc-400">Loading Product...</div>;
+  if (!product) return notFound();
+
+  // Dynamic calculations based on DB fields
+  const sellingPrice = Number(product.price);
+  const mrp = product.mrp ? Number(product.mrp) : sellingPrice + 300;
+  const discount = mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) : 0;
+  const saveAmount = mrp - sellingPrice;
 
   // 🔹 Navigation Logic for Sliding
   const scroll = (direction: 'left' | 'right') => {
@@ -56,7 +106,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
           </div>
           {/* Thumbnails */}
           <div className="flex gap-2 md:gap-4 overflow-x-auto pb-2 scrollbar-hide justify-start md:justify-center">
-            {product.images.map((img, idx) => (
+            {product.images.map((img: string, idx: number) => (
               <button
                 key={idx}
                 onClick={() => setMainImage(img)}
@@ -84,12 +134,12 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
               ))}
             </div>
             <span className="text-[10px] md:text-[11px] font-black uppercase tracking-widest ml-1 border-b border-black cursor-pointer">
-              {product.ratingStats.totalCount} Reviews
+              {product.rating_count !== undefined ? product.rating_count : (product.ratingStats?.totalCount || 0)} Reviews
             </span>
           </div>
 
           <p className="text-sm md:text-lg text-gray-500 mt-4 md:mt-6 leading-relaxed font-medium">
-            {product.title}
+            {product.title || product.category}
           </p>
 
           {/* 🔹 PRICE BLOCK: Responsive Flex (Vertical on tiny phones) */}
@@ -109,12 +159,24 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
               <div className="flex items-center gap-4">
                 <span className="text-4xl md:text-5xl font-black tracking-tighter text-black">₹{product.price}</span>
-                <div className="flex flex-col gap-1">
-                  <span className="bg-black text-white text-[9px] font-black uppercase px-2 py-1 rounded-sm">{discount}% OFF</span>
-                  <span className="text-[9px] font-black text-black uppercase tracking-tighter">Save ₹300</span>
-                </div>
+                {discount > 0 && (
+                  <div className="flex flex-col gap-1">
+                    <span className="bg-black text-white text-[9px] font-black uppercase px-2 py-1 rounded-sm">{discount}% OFF</span>
+                    <span className="text-[9px] font-black text-black uppercase tracking-tighter">Save ₹{saveAmount}</span>
+                  </div>
+                )}
               </div>
             </div>
+
+            {/* 🔹 DYNAMIC SHIPPING INFO */}
+            {product.shipping_info && (
+              <div className="mt-6 flex items-center gap-2 text-[10px] md:text-xs font-bold uppercase tracking-widest text-gray-500 border-t border-gray-100 pt-4">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"></path><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle>
+                </svg>
+                {product.shipping_info}
+              </div>
+            )}
           </div>
 
           {/* 🔹 BUTTONS: Fixed Cutting Issue with w-full */}
@@ -133,32 +195,36 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             </button>
           </div>
 
-          <div className="mt-10 md:mt-12 space-y-4">
-            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400">Key Benefits</h4>
-            <ul className="space-y-4 w-full">
-              {product.benefits.map((benefit, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm md:text-[15px] font-semibold text-gray-700">
-                  <div className="mt-1.5 shrink-0 w-2 h-2 bg-black rounded-full" />
-                  <span>{benefit}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {product.benefits && product.benefits.length > 0 && (
+            <div className="mt-10 md:mt-12 space-y-4">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400">Key Benefits</h4>
+              <ul className="space-y-4 w-full">
+                {product.benefits.map((benefit: string, i: number) => (
+                  <li key={i} className="flex items-start gap-3 text-sm md:text-[15px] font-semibold text-gray-700">
+                    <div className="mt-1.5 shrink-0 w-2 h-2 bg-black rounded-full" />
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
 
       {/* --- SECTION 2: POTENCY --- */}
-      <section className="py-12 md:py-16 border-t w-full">
-        <h2 className="text-2xl md:text-3xl font-black text-center mb-10 md:mb-16">What Makes It Potent</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-          {product.potency.map((point, i) => (
-            <div key={i} className="p-6 border border-gray-100 rounded-sm bg-[#fafafa]">
-              <div className="text-2xl md:text-3xl font-black mb-3 text-black">0{i + 1}</div>
-              <p className="text-sm text-gray-600 leading-relaxed font-medium">{point}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {product.potency && product.potency.length > 0 && (
+        <section className="py-12 md:py-16 border-t w-full">
+          <h2 className="text-2xl md:text-3xl font-black text-center mb-10 md:mb-16">What Makes It Potent</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            {product.potency.map((point: string, i: number) => (
+              <div key={i} className="p-6 border border-gray-100 rounded-sm bg-[#fafafa]">
+                <div className="text-2xl md:text-3xl font-black mb-3 text-black">0{i + 1}</div>
+                <p className="text-sm text-gray-600 leading-relaxed font-medium">{point}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* --- SECTION 3: SUITABILITY --- */}
       <section className="py-12 md:py-16 bg-gray-50 -mx-4 md:-mx-10 px-4 md:px-10 border-t border-gray-100 overflow-hidden">
@@ -168,9 +234,9 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         </div>
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
           {[
-            { label: "Target Age", value: product.suitableFor },
-            { label: "Skin Type", value: product.skinType },
-            { label: "Primary Concern", value: product.concern }
+            { label: "Target Age", value: product.suitable_for || product.suitableFor || "All Ages" },
+            { label: "Skin Type", value: product.skin_type || product.skinType || "All Skin Types" },
+            { label: "Primary Concern", value: product.concern || "Daily Care" }
           ].map((item, idx) => (
             <div key={idx} className="bg-white border border-gray-200 p-6 md:p-10 text-center transition hover:border-black">
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 mb-3">{item.label}</p>
@@ -190,7 +256,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
           <div className="grid grid-cols-1 md:grid-cols-2">
             <div className="p-8 md:p-16 flex flex-col justify-center">
               <p className="text-[11px] font-black uppercase tracking-[0.4em] text-gray-400 mb-6">How To Use</p>
-              <p className="text-xl md:text-3xl font-bold leading-relaxed italic">“{product.howToUse}”</p>
+              <p className="text-xl md:text-3xl font-bold leading-relaxed italic">“{product.how_to_use || product.howToUse || 'Apply gently onto clean skin.'}”</p>
             </div>
             <div className="bg-[#111111] p-8 md:p-16 flex flex-col justify-center gap-8">
               {["Cleanse thoroughly before application.", "Apply evenly and allow absorption.", "Follow with a moisturizer."].map((step, idx) => (
@@ -215,14 +281,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>
               <h2 className="text-[11px] font-black uppercase tracking-[0.6em] text-gray-400 mb-3">Social Proof</h2>
-              <h3 className="text-2xl md:text-4xl font-black uppercase tracking-tight">Customer Voices</h3>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="text-xl text-black">★★★★★</span>
-              <div>
-                <p className="text-sm font-black">4.8 / 5</p>
-                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">{product.ratingStats.totalCount}+ Reviews</p>
-              </div>
             </div>
           </div>
         </div>
@@ -257,16 +315,14 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
           ref={sliderRef}
           className="flex gap-4 md:gap-8 overflow-x-auto pb-10 scrollbar-hide snap-x snap-mandatory"
         >
-          {products
-            .filter((p) => p.slug !== slug)
-            .map((item) => (
-              <div
-                key={item.slug}
-                className="min-w-[calc(50%-8px)] md:min-w-[calc(25%-24px)] snap-start"
-              >
-                <ProductCard {...item} />
-              </div>
-            ))}
+          {allProducts.map((item) => (
+            <div
+              key={item.slug}
+              className="min-w-[calc(50%-8px)] md:min-w-[calc(25%-24px)] snap-start"
+            >
+              <ProductCard {...item} />
+            </div>
+          ))}
         </div>
 
         {/* 🔹 Navigation Buttons (Visible on Desktop hover) */}

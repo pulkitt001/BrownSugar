@@ -134,7 +134,7 @@ function OrderContent() {
                             )}
                           </div>
                           <div className="flex-1 min-w-0 pt-1">
-                            <p className="font-bold text-gray-900 text-sm sm:text-base line-clamp-2 leading-tight">{item.name}</p>
+                            <p className="font-semibold text-gray-900 text-sm sm:text-base line-clamp-2 leading-tight">{item.name}</p>
                             <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
                               <span className="font-medium text-gray-600 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-md text-xs">Qty: {item.quantity}</span>
                               <span className="font-bold text-gray-900 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-md text-xs">₹{item.price * item.quantity}</span>

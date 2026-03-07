@@ -26,7 +26,6 @@ export default function AdminDashboard() {
 
                 if (ordersError) {
                     console.error("Orders fetch error:", ordersError);
-                    throw new Error(`Orders: ${ordersError.message}`);
                 }
 
                 const totalOrders = orders?.length || 0;
@@ -39,7 +38,6 @@ export default function AdminDashboard() {
 
                 if (productsError) {
                     console.error("Products fetch error:", productsError);
-                    throw new Error(`Products: ${productsError.message}`);
                 }
 
                 // Fetch Users Count
@@ -49,7 +47,6 @@ export default function AdminDashboard() {
 
                 if (usersError) {
                     console.error("Profiles fetch error:", usersError);
-                    throw new Error(`Profiles: ${usersError.message}`);
                 }
 
                 setStats({

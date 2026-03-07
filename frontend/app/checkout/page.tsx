@@ -460,7 +460,7 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="flex-1 flex flex-col justify-between py-1">
-                    <p className="text-[11px] font-black uppercase leading-tight text-zinc-900 tracking-wider">
+                    <p className="text-[12px] font-semibold leading-tight text-zinc-900 tracking-wider">
                       {item.name}
                     </p>
                     <p className="text-[12px] font-bold text-zinc-900 tracking-tight">

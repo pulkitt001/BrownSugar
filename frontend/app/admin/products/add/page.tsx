@@ -16,6 +16,7 @@ export default function AddProduct() {
         slug: '',
         title: '',
         price: '',
+        mrp: '',
         category: '',
         stock: '10',
         concern: '',
@@ -23,11 +24,13 @@ export default function AddProduct() {
         suitable_for: '',
         skin_type: '',
         how_to_use: '',
+        shipping_info: 'Free Shipping on all orders above ₹499',
     });
 
     // Arrays for multi-value fields
     const [images, setImages] = useState<string[]>(['']);
     const [benefits, setBenefits] = useState<string[]>(['']);
+    const [potency, setPotency] = useState<string[]>(['']);
     const [keyIngredients, setKeyIngredients] = useState<string[]>(['']);
 
     // Handle basic input changes
@@ -67,9 +70,11 @@ export default function AddProduct() {
             const payload = {
                 ...formData,
                 price: parseFloat(formData.price),
+                mrp: parseFloat(formData.mrp || formData.price),
                 stock: parseInt(formData.stock),
                 images: images.filter(i => i.trim() !== ''),
                 benefits: benefits.filter(b => b.trim() !== ''),
+                potency: potency.filter(p => p.trim() !== ''),
                 key_ingredients: keyIngredients.filter(k => k.trim() !== ''),
                 rating_average: 5.0, // Default
                 rating_count: 0
@@ -121,8 +126,12 @@ export default function AddProduct() {
                             <input type="text" name="category" value={formData.category} onChange={handleChange} className="w-full form-input" placeholder="e.g. Cleanser" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Selling Price (₹)</label>
                             <input type="number" name="price" required value={formData.price} onChange={handleChange} className="w-full form-input" placeholder="0.00" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">MRP / Original Price (₹)</label>
+                            <input type="number" name="mrp" required value={formData.mrp} onChange={handleChange} className="w-full form-input" placeholder="0.00" />
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
@@ -173,6 +182,12 @@ export default function AddProduct() {
                             <label className="block text-sm font-medium text-gray-700 mb-1">Suitable For</label>
                             <input type="text" name="suitable_for" value={formData.suitable_for} onChange={handleChange} className="w-full form-input" />
                         </div>
+
+                        <div className="md:col-span-2">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Shipping Info</label>
+                            <input type="text" name="shipping_info" value={formData.shipping_info} onChange={handleChange} className="w-full form-input" placeholder="e.g. Ships the same business day" />
+                        </div>
+
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 mb-1">How to Use</label>
                             <textarea name="how_to_use" value={formData.how_to_use} onChange={handleChange} className="w-full form-input" rows={3} />
@@ -202,6 +217,23 @@ export default function AddProduct() {
                             </div>
                         ))}
                         <button type="button" onClick={() => addArrayItem(setKeyIngredients)} className="text-sm text-amber-900 font-medium flex items-center hover:underline"><Plus className="w-4 h-4 mr-1" /> Add Ingredient</button>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-xl shadow-sm space-y-4 md:col-span-2">
+                        <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">Potency Description</h2>
+                        {potency.map((pot, idx) => (
+                            <div key={idx} className="flex gap-2 items-start">
+                                <textarea
+                                    value={pot}
+                                    onChange={(e) => handleArrayChange(idx, e.target.value, setPotency)}
+                                    className="flex-1 form-input"
+                                    placeholder="e.g. Niacinamide strengthens the skin barrier..."
+                                    rows={2}
+                                />
+                                <button type="button" onClick={() => removeArrayItem(idx, setPotency)} className="text-red-500 hover:text-red-700 mt-2"><Trash2 className="w-4 h-4" /></button>
+                            </div>
+                        ))}
+                        <button type="button" onClick={() => addArrayItem(setPotency)} className="text-sm text-amber-900 font-medium flex items-center hover:underline"><Plus className="w-4 h-4 mr-1" /> Add Potency Detail</button>
                     </div>
                 </div>
 

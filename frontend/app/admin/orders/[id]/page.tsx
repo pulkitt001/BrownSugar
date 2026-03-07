@@ -111,20 +111,24 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
                 {/* Admin Status Manipulator Buttons */}
                 <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-lg shadow-sm border border-gray-200">
                     <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-2">Update Status:</span>
-                    {['pending', 'processing', 'shipped', 'delivered', 'cancelled'].map((statusOption) => (
-                        <button
-                            key={statusOption}
-                            onClick={() => updateStatus(statusOption)}
-                            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${order.status === statusOption
+                    {['pending', 'processing', 'shipped', 'delivered', 'cancelled'].map((statusOption) => {
+                        const isDisabled = order.status === 'cancelled' && (statusOption === 'shipped' || statusOption === 'delivered');
+                        return (
+                            <button
+                                key={statusOption}
+                                onClick={() => updateStatus(statusOption)}
+                                disabled={isDisabled}
+                                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${order.status === statusOption
                                     ? statusOption === 'delivered' ? 'bg-green-500 text-white shadow-sm'
                                         : statusOption === 'cancelled' ? 'bg-red-500 text-white shadow-sm'
                                             : 'bg-black text-white shadow-sm'
                                     : 'bg-transparent text-gray-500 hover:bg-gray-100'
-                                }`}
-                        >
-                            {statusOption.toUpperCase()}
-                        </button>
-                    ))}
+                                    } ${isDisabled ? 'opacity-30 cursor-not-allowed hover:bg-transparent' : ''}`}
+                            >
+                                {statusOption.toUpperCase()}
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 

@@ -18,6 +18,7 @@ function ProfileContent() {
   // Order State
   const [orders, setOrders] = useState<any[]>([]);
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchUserData();
@@ -78,6 +79,27 @@ function ProfileContent() {
     if (ords) setOrders(ords);
     setLoading(false);
   }
+
+  const handleCancelOrder = async (orderId: string) => {
+    if (!window.confirm("Are you sure you want to cancel this order? This action cannot be undone.")) return;
+
+    setCancellingOrderId(orderId);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: 'cancelled' })
+        .eq('id', orderId);
+
+      if (error) throw error;
+
+      setOrders(current => current.map(o => o.id === orderId ? { ...o, status: 'cancelled' } : o));
+    } catch (err) {
+      console.error("Error cancelling order:", err);
+      alert("Failed to cancel order. Please try again or contact support.");
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
 
   const handleUpdateProfile = async () => {
     setSaving(true);
@@ -400,6 +422,24 @@ function ProfileContent() {
                                 </div>
                               )}
                             </div>
+
+                            {/* CANCEL ORDER ACTION (Only allowed for pending/processing) */}
+                            {(order.status === 'pending' || order.status === 'processing' || order.status === 'paid') && (
+                              <div className="mt-4 pt-6 border-t border-gray-100 flex justify-end">
+                                <button
+                                  onClick={() => handleCancelOrder(order.id)}
+                                  disabled={cancellingOrderId === order.id}
+                                  className="px-5 py-2.5 bg-red-50 text-red-600 rounded-xl text-sm font-medium hover:bg-red-100 hover:text-red-700 transition-all flex items-center justify-center gap-2 border border-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {cancellingOrderId === order.id ? (
+                                    <><span className="w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></span> Cancelling...</>
+                                  ) : (
+                                    <>Cancel Order</>
+                                  )}
+                                </button>
+                              </div>
+                            )}
+
                           </div>
                         )}
 

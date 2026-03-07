@@ -67,7 +67,7 @@ export default function CartPage() {
 
   // Dynamic Shipping Logic (Admin Config Simulation)
   const FREE_SHIPPING_THRESHOLD = 999;
-  const SHIPPING_COST = 50;
+  const SHIPPING_COST = 40;
   const isFreeShipping = itemTotal >= FREE_SHIPPING_THRESHOLD;
   const shippingCharge = isFreeShipping || cartItems.length === 0 ? 0 : SHIPPING_COST;
 
@@ -134,17 +134,19 @@ export default function CartPage() {
             {cartItems.map((item) => (
               <div key={item.slug} className="flex gap-6 border-b border-gray-100 pb-8 group">
                 {/* 1. Image */}
-                <div className="relative w-24 h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden">
+                <Link href={`/product/${item.slug}`} className="relative w-24 h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden block">
                   <Image src={item.image} alt={item.name} fill className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" />
-                </div>
+                </Link>
 
                 {/* 2. Details */}
                 <div className="flex-grow flex flex-col justify-between py-1">
                   <div className="flex justify-between items-start">
                     <div className="space-y-1">
-                      <h3 className="text-[12px] md:text-[13px] font-black uppercase tracking-tight leading-tight max-w-[200px] md:max-w-none">
-                        {item.name}
-                      </h3>
+                      <Link href={`/product/${item.slug}`}>
+                        <h3 className="text-[14px] md:text-[15px] font-semibold tracking-tight leading-tight max-w-[200px] md:max-w-none hover:underline">
+                          {item.name}
+                        </h3>
+                      </Link>
                       <p className="text-[9px] text-green-600 font-bold uppercase tracking-widest flex items-center gap-1">
                         <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> In Stock
                       </p>

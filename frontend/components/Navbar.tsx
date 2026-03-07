@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { products } from '@/data/products';
+import { products as fallbackProducts } from '@/data/products';
 import { supabase } from '@/lib/supabase';
 import AuthModal from './AuthModal';
 
@@ -24,6 +24,7 @@ const Navbar = () => {
   // Removed isSearchOpen toggling since it's now static
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [allProducts, setAllProducts] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
@@ -40,18 +41,34 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
+  // 🔹 FETCH PRODUCTS FOR SEARCH
+  useEffect(() => {
+    const fetchSearchProducts = async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('name, slug, images, price, concern');
+
+      if (!error && data) {
+        setAllProducts(data);
+      } else {
+        setAllProducts(fallbackProducts); // fallback to local if DB fails
+      }
+    };
+    fetchSearchProducts();
+  }, []);
+
   // 🔹 LIVE SEARCH LOGIC
   useEffect(() => {
     if (searchQuery.trim().length > 0) {
-      const filtered = products.filter(p =>
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      const filtered = allProducts.filter(p =>
+        p.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.concern?.toLowerCase().includes(searchQuery.toLowerCase())
       ).slice(0, 5);
       setSearchResults(filtered);
     } else {
       setSearchResults([]);
     }
-  }, [searchQuery]);
+  }, [searchQuery, allProducts]);
 
   // 🔹 CLOSE SEARCH RESULTS ON CLICK OUTSIDE
   useEffect(() => {
@@ -333,10 +350,14 @@ const Navbar = () => {
                         className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors group"
                       >
                         <div className="w-10 h-10 bg-gray-50 relative shrink-0">
-                          <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
+                          {product.images?.[0] ? (
+                            <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
+                          ) : (
+                            <div className="w-full h-full text-[8px] flex items-center justify-center font-bold text-gray-300">IMG</div>
+                          )}
                         </div>
                         <div className="flex flex-col">
-                          <p className="text-[11px] font-bold uppercase leading-tight group-hover:underline text-black">{product.name}</p>
+                          <p className="text-[13px] font-semibold leading-tight group-hover:underline text-black">{product.name}</p>
                           <p className="text-[10px] text-gray-500 font-medium uppercase mt-1">₹{product.price}</p>
                         </div>
                       </Link>
@@ -473,10 +494,14 @@ const Navbar = () => {
                         className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors group"
                       >
                         <div className="w-10 h-10 bg-gray-50 relative shrink-0">
-                          <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
+                          {product.images?.[0] ? (
+                            <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
+                          ) : (
+                            <div className="w-full h-full text-[8px] flex items-center justify-center font-bold text-gray-300">IMG</div>
+                          )}
                         </div>
                         <div className="flex flex-col">
-                          <p className="text-[11px] font-bold uppercase leading-tight group-hover:underline text-black">{product.name}</p>
+                          <p className="text-[13px] font-semibold leading-tight group-hover:underline text-black">{product.name}</p>
                           <p className="text-[10px] text-gray-500 font-medium uppercase mt-1">₹{product.price}</p>
                         </div>
                       </Link>

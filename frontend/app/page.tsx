@@ -1,14 +1,16 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
-import Link from "next/link"; // 🔹 ADDED THIS IMPORT
+import Link from "next/link"; // ADDED THIS IMPORT
 import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
-import { products } from "@/data/products";
+import { products as fallbackProducts } from "@/data/products";
+import { supabase } from "@/lib/supabase";
 
 export default function Home() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+  const [homeProducts, setHomeProducts] = useState<any[]>([]);
 
   // 🔹 Future-safe: video story content lives in data, not markup
   const videoStories = [
@@ -43,11 +45,29 @@ export default function Home() {
   };
 
   useEffect(() => {
+    const fetchTopProducts = async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .order('price', { ascending: true }) // Optional ordering
+        .limit(10);
+
+      if (!error && data && data.length > 0) {
+        setHomeProducts(data);
+      } else {
+        setHomeProducts(fallbackProducts); // Fallback to local if empty/error
+      }
+    };
+
+    fetchTopProducts();
+  }, []);
+
+  useEffect(() => {
     checkScroll();
     const ref = scrollRef.current;
     ref?.addEventListener("scroll", checkScroll);
     return () => ref?.removeEventListener("scroll", checkScroll);
-  }, []);
+  }, [homeProducts]);
 
   const scroll = (dir: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -63,7 +83,7 @@ export default function Home() {
 
       <section id="best-sellers" className="relative py-16 px-4 md:px-10 max-w-[1440px] mx-auto scroll-mt-28">
         <div className="mb-10 text-center">
-          {/* 🔹 Updated typography to match your preference for non-capitalized looks */}
+          {/* Updated typography to match your preference for non-capitalized looks */}
           <h2 className="text-[20px] font-black tracking-tighter uppercase">
             Best Sellers
           </h2>
@@ -84,12 +104,12 @@ export default function Home() {
           </svg>
         </button>
 
-        {/* 🔹 PRODUCT ROW */}
+        {/*  PRODUCT ROW */}
         <div
           ref={scrollRef}
           className="flex flex-nowrap gap-[6px] sm:gap-3 md:gap-4 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-6"
         >
-          {products.map((product) => (
+          {homeProducts.map((product) => (
             <div
               key={product.slug}
               className="
@@ -117,7 +137,7 @@ export default function Home() {
           </svg>
         </button>
 
-        {/* 🔹 VIEW ALL PRODUCTS BUTTON */}
+        {/* VIEW ALL PRODUCTS BUTTON */}
         <div className="flex justify-center mt-12 md:mt-20">
           <Link
             href="/shop"
@@ -128,7 +148,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 🔹 CONCERN SECTION (placeholder for future filter-based content) */}
+      {/* CONCERN SECTION (placeholder for future filter-based content) */}
       <section id="concerns" className="bg-[#FAF7F2] border-y border-gray-200 py-16 px-4 md:px-10 mt-4 scroll-mt-28">
         <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center gap-10">
           <div className="md:w-1/2">
@@ -179,7 +199,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 🔹 VIDEO STORIES SECTION (dynamic, card-style zig-zag layout) */}
+      {/* VIDEO STORIES SECTION (dynamic, card-style zig-zag layout) */}
       <section className="bg-black text-white py-20 overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-4 md:px-10">
           <div className="mb-20 text-center md:text-left">

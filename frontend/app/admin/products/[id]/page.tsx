@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, use } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Eye, ChevronDown, Package, Edit } from 'lucide-react';
 import Link from 'next/link';
@@ -15,17 +15,18 @@ interface Product {
     stock: number;
 }
 
-export default function EditProduct({ params }: { params: { id: string } }) {
+export default function EditProduct({ params }: { params: Promise<{ id: string }> }) {
     const [product, setProduct] = useState<Product | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const productId = params.id;
+    const { id: productId } = use(params);
 
     const [formData, setFormData] = useState({
         name: '',
         slug: '',
         title: '',
         price: '',
+        mrp: '',
         category: '',
         stock: '',
         concern: '',
@@ -33,11 +34,13 @@ export default function EditProduct({ params }: { params: { id: string } }) {
         suitable_for: '',
         skin_type: '',
         how_to_use: '',
+        shipping_info: '',
     });
 
     // Arrays for multi-value fields
     const [images, setImages] = useState<string[]>(['']);
     const [benefits, setBenefits] = useState<string[]>(['']);
+    const [potency, setPotency] = useState<string[]>(['']);
     const [keyIngredients, setKeyIngredients] = useState<string[]>(['']);
 
 
@@ -60,6 +63,7 @@ export default function EditProduct({ params }: { params: { id: string } }) {
                     slug: data.slug || '',
                     title: data.title || '',
                     price: data.price?.toString() || '',
+                    mrp: data.mrp?.toString() || data.price?.toString() || '',
                     category: data.category || '',
                     stock: data.stock?.toString() || '',
                     concern: data.concern || '',
@@ -67,9 +71,11 @@ export default function EditProduct({ params }: { params: { id: string } }) {
                     suitable_for: data.suitable_for || '',
                     skin_type: data.skin_type || '',
                     how_to_use: data.how_to_use || '',
+                    shipping_info: data.shipping_info || '',
                 });
                 setImages(data.images && data.images.length > 0 ? data.images : ['']);
                 setBenefits(data.benefits && data.benefits.length > 0 ? data.benefits : ['']);
+                setPotency(data.potency && data.potency.length > 0 ? data.potency : ['']);
                 setKeyIngredients(data.key_ingredients && data.key_ingredients.length > 0 ? data.key_ingredients : ['']);
             }
             setLoading(false);
@@ -108,9 +114,11 @@ export default function EditProduct({ params }: { params: { id: string } }) {
             const payload = {
                 ...formData,
                 price: parseFloat(formData.price),
+                mrp: parseFloat(formData.mrp || formData.price),
                 stock: parseInt(formData.stock),
                 images: images.filter(i => i.trim() !== ''),
                 benefits: benefits.filter(b => b.trim() !== ''),
+                potency: potency.filter(p => p.trim() !== ''),
                 key_ingredients: keyIngredients.filter(k => k.trim() !== '')
             };
 
@@ -168,8 +176,12 @@ export default function EditProduct({ params }: { params: { id: string } }) {
                             <input type="text" name="category" value={formData.category} onChange={handleChange} className="w-full form-input" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Selling Price (₹)</label>
                             <input type="number" name="price" required value={formData.price} onChange={handleChange} className="w-full form-input" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">MRP / Original Price (₹)</label>
+                            <input type="number" name="mrp" required value={formData.mrp} onChange={handleChange} className="w-full form-input" />
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
@@ -216,6 +228,10 @@ export default function EditProduct({ params }: { params: { id: string } }) {
                             <input type="text" name="suitable_for" value={formData.suitable_for} onChange={handleChange} className="w-full form-input" />
                         </div>
                         <div className="md:col-span-2">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Shipping Info</label>
+                            <input type="text" name="shipping_info" value={formData.shipping_info} onChange={handleChange} className="w-full form-input" placeholder="e.g. Ships the same business day" />
+                        </div>
+                        <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 mb-1">How to Use</label>
                             <textarea name="how_to_use" value={formData.how_to_use} onChange={handleChange} className="w-full form-input" rows={3} />
                         </div>
@@ -244,6 +260,23 @@ export default function EditProduct({ params }: { params: { id: string } }) {
                             </div>
                         ))}
                         <button type="button" onClick={() => addArrayItem(setKeyIngredients)} className="text-sm text-amber-900 font-medium">Add Ingredient</button>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-xl shadow-sm space-y-4 md:col-span-2">
+                        <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">Potency Description</h2>
+                        {potency.map((pot, idx) => (
+                            <div key={idx} className="flex gap-2 items-start">
+                                <textarea
+                                    value={pot}
+                                    onChange={(e) => handleArrayChange(idx, e.target.value, setPotency)}
+                                    className="flex-1 form-input"
+                                    placeholder="e.g. Niacinamide strengthens the skin barrier..."
+                                    rows={2}
+                                />
+                                <button type="button" onClick={() => removeArrayItem(idx, setPotency)} className="text-red-500 hover:text-red-700 mt-2">Delete</button>
+                            </div>
+                        ))}
+                        <button type="button" onClick={() => addArrayItem(setPotency)} className="text-sm text-amber-900 font-medium flex items-center hover:underline">Add Potency Detail</button>
                     </div>
                 </div>
 
