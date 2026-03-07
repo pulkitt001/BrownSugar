@@ -225,7 +225,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
           </button>
 
           {/* Modal Header/Banner */}
-          <div className="bg-gray-50 border-b border-gray-100 p-6 sm:p-8 text-center relative">
+          <div className="bg-gray-1  p-6 sm:p-8 text-center relative">
             <img src="/BS_assets/BS_LOGO.PNG" alt="Brownsugar" className="h-8 md:h-18 w-auto mx-auto mb-4 object-contain" />
             <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
               {step === 'REGISTER' ? 'Complete Profile' : step === 'OTP' ? 'Verify OTP' : 'Login \/ Signup'}
@@ -294,7 +294,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
             >
               {/* EMAIL FIELD */}
               <div className="space-y-1">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 ml-1">
+                <label className="text-xs font-semibold uppercase tracking-wider text-black-500 ml-1">
                   Email Address
                 </label>
                 <input
@@ -304,7 +304,7 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   placeholder="Enter your email"
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all text-sm disabled:opacity-50 disabled:bg-gray-50 text-gray-900 placeholder:text-gray-300"
+                  className="w-full px-4 py-3 bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all text-sm disabled:opacity-50 disabled:bg-gray-50 text-gray-900 placeholder:text-gray-300"
                 />
               </div>
 
