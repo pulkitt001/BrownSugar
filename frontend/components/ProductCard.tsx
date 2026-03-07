@@ -121,7 +121,7 @@ export default function ProductCard({
 
           <div className="mt-3 flex items-baseline gap-2 pb-4">
             <span className="text-[14px] font-semibold text-black"> MRP </span>
-            <span className="text-[12px] text-gray-400 line-through">₹{Number(price) + 250}</span>
+            <span className="text-[12px] text-gray-400 line-through">₹{Number(price)}</span>
             <span className="text-[16px] font-bold text-black">₹{price}</span>
           </div>
         </div>
