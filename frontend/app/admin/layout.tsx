@@ -66,6 +66,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const navItems = [
         { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
         { name: 'Products', href: '/admin/products', icon: ShoppingBag },
+        { name: 'Concerns', href: '/admin/concerns', icon: Package },
         { name: 'Orders', href: '/admin/orders', icon: Package },
         { name: 'Customers', href: '/admin/users', icon: Users },
         { name: 'Messages', href: '/admin/messages', icon: Mail },

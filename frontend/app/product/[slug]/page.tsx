@@ -30,7 +30,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         setProduct(currentProduct);
       } else {
         // Fallback for demo purposes if DB misses
-        const fallback = fallbackProducts.find(p => p.slug === slug);
+        const fallback = (fallbackProducts as any[]).find((p: any) => p.slug === slug);
         if (fallback) setProduct(fallback);
       }
 
@@ -44,7 +44,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       if (!relatedErr && related) {
         setAllProducts(related);
       } else {
-        setAllProducts(fallbackProducts.filter(p => p.slug !== slug));
+        setAllProducts((fallbackProducts as any[]).filter((p: any) => p.slug !== slug));
       }
 
       setLoading(false);

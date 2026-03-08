@@ -11,9 +11,17 @@ export default function Home() {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [homeProducts, setHomeProducts] = useState<any[]>([]);
-
+  const [concerns, setConcerns] = useState<any[]>([]);
+  const [concernsLoading, setConcernsLoading] = useState(true);
   // 🔹 Future-safe: video story content lives in data, not markup
   const videoStories = [
+    {
+      src: "/BS_assets/v1.mp4",
+      label: "Clinical",
+      title: "From kitchen ritual to clinical-grade care",
+      description:
+        "Brown Sugar started as a family recipe, refined with dermatologists to bring slow beauty rituals into your everyday routine.",
+    },
     {
       src: "/Amez/HBF_vdo.mp4",
       label: "Clinical",
@@ -59,7 +67,18 @@ export default function Home() {
       }
     };
 
+    const fetchConcerns = async () => {
+      setConcernsLoading(true);
+      const { data } = await supabase
+        .from('concerns')
+        .select('id, name, image_url')
+        .order('created_at', { ascending: true });
+      if (data) setConcerns(data);
+      setConcernsLoading(false);
+    };
+
     fetchTopProducts();
+    fetchConcerns();
   }, []);
 
   useEffect(() => {
@@ -148,55 +167,54 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CONCERN SECTION (placeholder for future filter-based content) */}
-      <section id="concerns" className="bg-[#FAF7F2] border-y border-gray-200 py-16 px-4 md:px-10 mt-4 scroll-mt-28">
-        <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center gap-10">
-          <div className="md:w-1/2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
-              Skin concerns
-            </p>
-            <h2 className="mt-3 text-[22px] md:text-[26px] font-black tracking-tight leading-snug">
-              Start with what your skin is trying to tell you.
-            </h2>
-            <p className="mt-4 text-[13px] md:text-[14px] text-gray-700 leading-relaxed">
-              Whether you are dealing with breakouts, dullness, dark spots or sensitivity, Brown
-              Sugar is designed to slot into your existing routine instead of replacing it
-              overnight. Very soon, you&apos;ll be able to browse the range by concern and build a
-              calm, targeted ritual around what your skin actually needs.
-            </p>
-            <p className="mt-4 text-[12px] text-gray-500">
-              We are currently working with dermatologists and real customer feedback to map every
-              formula to specific concerns like acne, pigmentation, dehydration and barrier repair.
-              Stay tuned — this space will soon become your starting point to shop by concern.
-            </p>
-          </div>
-          <div className="md:w-1/2 grid grid-cols-2 gap-3 text-[11px] text-gray-800">
-            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
-              <p className="font-semibold uppercase tracking-[0.18em]">Acne &amp; breakouts</p>
-              <p className="mt-2 text-[11px] text-gray-600">
-                Gentle actives that help reduce congestion without stripping or stinging.
-              </p>
+      {/* DYNAMIC SHOP BY CONCERNS SECTION */}
+      <section id="concerns" className="py-12 md:py-16 px-4 md:px-10 max-w-[1440px] mx-auto scroll-mt-28">
+        <h2 className="text-3xl font-bold tracking-tight mb-8 md:mb-10 text-center md:text-left">
+          Shop by Concerns
+        </h2>
+
+        {concernsLoading ? (
+            <div className="flex justify-center py-10">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-black"></div>
             </div>
-            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
-              <p className="font-semibold uppercase tracking-[0.18em]">Dark spots &amp; marks</p>
-              <p className="mt-2 text-[11px] text-gray-600">
-                Brightening botanicals and clinically studied actives for stubborn pigmentation.
-              </p>
+        ) : concerns.length === 0 ? (
+             <div className="text-center py-10 text-gray-400">
+                No concerns available at the moment.
+             </div>
+        ) : (
+            <div className="flex flex-nowrap gap-4 md:gap-6 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-6 px-1">
+                {concerns.map((concern) => (
+                    <Link 
+                        key={concern.id} 
+                        href={`/shop?concern_id=${concern.id}&concern_name=${encodeURIComponent(concern.name)}`}
+                        className="
+                            group flex flex-col items-center 
+                            min-w-[calc(50%-8px)] 
+                            md:min-w-[calc(33.3333%-16px)] 
+                            lg:min-w-[calc(25%-18px)] 
+                            snap-start
+                        "
+                    >
+                        <div className="w-[85%] md:w-[80%] aspect-square relative bg-gray-100 overflow-hidden mb-4 rounded-sm">
+                            {concern.image_url ? (
+                                <img 
+                                    src={concern.image_url} 
+                                    alt={concern.name}
+                                    className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-700 ease-in-out" 
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-gray-300">
+                                    No Image
+                                </div>
+                            )}
+                        </div>
+                        <p className="text-sm font-medium text-center text-gray-800 group-hover:underline underline-offset-4 decoration-1">
+                            {concern.name}
+                        </p>
+                    </Link>
+                ))}
             </div>
-            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
-              <p className="font-semibold uppercase tracking-[0.18em]">Sensitive barrier</p>
-              <p className="mt-2 text-[11px] text-gray-600">
-                Barrier-respecting formulas that calm irritation instead of overwhelming your skin.
-              </p>
-            </div>
-            <div className="border border-gray-200 bg-white px-4 py-4 rounded-md">
-              <p className="font-semibold uppercase tracking-[0.18em]">Dull, tired skin</p>
-              <p className="mt-2 text-[11px] text-gray-600">
-                Hydrating, glow-supporting textures that feel like a reset at the end of the day.
-              </p>
-            </div>
-          </div>
-        </div>
+        )}
       </section>
 
       {/* VIDEO STORIES SECTION (dynamic, card-style zig-zag layout) */}
