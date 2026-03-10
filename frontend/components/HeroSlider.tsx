@@ -98,25 +98,26 @@ export default function HeroSlider() {
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
           </button>
+        </div>
 
-          {/* NAVIGATION DOTS */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20">
-            {heroSlides.map((_, index) => {
-              const isActive = current === index || (current === heroSlides.length && index === 0);
-              return (
-                <button
-                  key={index}
-                  onClick={() => {
-                    setIsTransitioning(true);
-                    setCurrent(index);
-                    startSlider();
-                  }}
-                  className={`h-[2px] transition-all duration-500 ${isActive ? "w-10 bg-black" : "w-3 bg-black/20"
-                    }`}
-                />
-              );
-            })}
-          </div>
+        {/* NAVIGATION DOTS BELOW THE SLIDER */}
+        <div className="flex justify-center gap-2 mt-4 z-20">
+          {heroSlides.map((_, index) => {
+            const isActive = current === index || (current === heroSlides.length && index === 0);
+            return (
+              <button
+                key={index}
+                onClick={() => {
+                  setIsTransitioning(true);
+                  setCurrent(index);
+                  startSlider();
+                }}
+                className={`h-[2px] transition-all duration-500 ${
+                  isActive ? "w-10 bg-black" : "w-3 bg-gray-300 hover:bg-gray-400"
+                }`}
+              />
+            );
+          })}
         </div>
       </div>
     </section>

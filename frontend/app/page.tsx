@@ -45,11 +45,31 @@ export default function Home() {
     }
   ];
 
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  // --- NEW: State & Ref for Concerns Slider ---
+  const concernsScrollRef = useRef<HTMLDivElement>(null);
+  const [concernsScrollProgress, setConcernsScrollProgress] = useState(0);
+
   const checkScroll = () => {
-    if (!scrollRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-    setCanScrollLeft(scrollLeft > 0);
-    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
+    // Best Sellers Slider
+    if (scrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+      setCanScrollLeft(scrollLeft > 0);
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
+      
+      const maxScroll = scrollWidth - clientWidth;
+      const progress = maxScroll > 0 ? scrollLeft / maxScroll : 0;
+      setScrollProgress(progress);
+    }
+    
+    // Concerns Slider
+    if (concernsScrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = concernsScrollRef.current;
+      const maxScroll = scrollWidth - clientWidth;
+      const progress = maxScroll > 0 ? scrollLeft / maxScroll : 0;
+      setConcernsScrollProgress(progress);
+    }
   };
 
   useEffect(() => {
@@ -83,10 +103,19 @@ export default function Home() {
 
   useEffect(() => {
     checkScroll();
-    const ref = scrollRef.current;
-    ref?.addEventListener("scroll", checkScroll);
-    return () => ref?.removeEventListener("scroll", checkScroll);
-  }, [homeProducts]);
+    const bRef = scrollRef.current;
+    const cRef = concernsScrollRef.current;
+    
+    bRef?.addEventListener("scroll", checkScroll);
+    cRef?.addEventListener("scroll", checkScroll);
+    window.addEventListener("resize", checkScroll);
+    
+    return () => {
+      bRef?.removeEventListener("scroll", checkScroll);
+      cRef?.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [homeProducts, concerns]);
 
   const scroll = (dir: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -156,8 +185,19 @@ export default function Home() {
           </svg>
         </button>
 
+        {/* PROGRESS BAR INDICATOR (Custom animated slider indicator) */}
+        <div className="max-w-[200px] mx-auto mt-6 md:mt-8">
+          <div className="h-[2px] w-full bg-gray-200 relative overflow-hidden">
+             {/* Use absolute positioning to move a fixed-width indicator along the track, similar to BeMinimalist */}
+             <div 
+                className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"
+                style={{ transform: `translateX(${scrollProgress * (100 / 0.3 - 100)}%)` }}
+             />
+          </div>
+        </div>
+
         {/* VIEW ALL PRODUCTS BUTTON */}
-        <div className="flex justify-center mt-12 md:mt-20">
+        <div className="flex justify-center mt-12">
           <Link
             href="/shop"
             className="inline-block border border-black px-14 py-4 text-[13px] font-bold text-black hover:bg-black hover:text-white transition-all duration-500 ease-in-out uppercase tracking-widest"
@@ -182,38 +222,53 @@ export default function Home() {
                 No concerns available at the moment.
              </div>
         ) : (
-            <div className="flex flex-nowrap gap-4 md:gap-6 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-6 px-1">
-                {concerns.map((concern) => (
-                    <Link 
-                        key={concern.id} 
-                        href={`/shop?concern_id=${concern.id}&concern_name=${encodeURIComponent(concern.name)}`}
-                        className="
-                            group flex flex-col items-center 
-                            min-w-[calc(50%-8px)] 
-                            md:min-w-[calc(33.3333%-16px)] 
-                            lg:min-w-[calc(25%-18px)] 
-                            snap-start
-                        "
-                    >
-                        <div className="w-[85%] md:w-[80%] aspect-square relative bg-gray-100 overflow-hidden mb-4 rounded-sm">
-                            {concern.image_url ? (
-                                <img 
-                                    src={concern.image_url} 
-                                    alt={concern.name}
-                                    className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-700 ease-in-out" 
-                                />
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center text-gray-300">
-                                    No Image
-                                </div>
-                            )}
-                        </div>
-                        <p className="text-sm font-medium text-center text-gray-800 group-hover:underline underline-offset-4 decoration-1">
-                            {concern.name}
-                        </p>
-                    </Link>
-                ))}
-            </div>
+            <>
+              <div 
+                ref={concernsScrollRef}
+                className="flex flex-nowrap gap-4 md:gap-6 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-6 px-1"
+              >
+                  {concerns.map((concern) => (
+                      <Link 
+                          key={concern.id} 
+                          href={`/shop?concern_id=${concern.id}&concern_name=${encodeURIComponent(concern.name)}`}
+                          className="
+                              group flex flex-col items-center justify-center
+                              min-w-[calc(50%-8px)] 
+                              md:min-w-[calc(33.3333%-16px)] 
+                              lg:min-w-[calc(25%-18px)] 
+                              snap-start
+                          "
+                      >
+                          <div className="w-[85%] md:w-[80%] aspect-square relative bg-transparent overflow-hidden mb-4">
+                              {concern.image_url ? (
+                                  <img 
+                                      src={concern.image_url} 
+                                      alt={concern.name}
+                                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700 ease-in-out" 
+                                  />
+                              ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-gray-300">
+                                      No Image
+                                  </div>
+                              )}
+                          </div>
+                          <p className="text-sm font-medium text-center text-gray-800 group-hover:underline underline-offset-4 decoration-1">
+                              {concern.name}
+                          </p>
+                      </Link>
+                  ))}
+              </div>
+
+              {/* PROGRESS BAR INDICATOR FOR CONCERNS */}
+              <div className="max-w-[200px] mx-auto mt-2 md:mt-4">
+                <div className="h-[2px] w-full bg-gray-200 relative overflow-hidden">
+                   <div 
+                      className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"
+                      style={{ transform: `translateX(${concernsScrollProgress * (100 / 0.3 - 100)}%)` }}
+                   />
+                </div>
+              </div>
+            </>
         )}
       </section>
 

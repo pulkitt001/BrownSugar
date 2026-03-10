@@ -29,6 +29,9 @@ export default function CheckoutPage() {
     is_default: false
   });
 
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
+
   useEffect(() => {
     const initializeCheckout = async () => {
       // 1. Check Session
@@ -94,7 +97,7 @@ export default function CheckoutPage() {
 
     const isFirstAddress = addresses.length === 0;
 
-    const newAddrObj = {
+    const addrDataObj = {
       user_id: user.id,
       full_name: addressForm.full_name,
       mobile_number: addressForm.mobile_number,
@@ -102,31 +105,103 @@ export default function CheckoutPage() {
       city: addressForm.city,
       state: addressForm.state,
       pincode: addressForm.pincode,
-      is_default: addressForm.is_default || isFirstAddress // Make default if it's the first time
+      is_default: addressForm.is_default || isFirstAddress
     };
 
-    const { data, error } = await supabase
-      .from('user_addresses')
-      .insert([newAddrObj])
-      .select()
-      .single();
+    let response;
+    
+    if (editingAddressId) {
+      // UPDATE EXISTING
+      response = await supabase
+        .from('user_addresses')
+        .update(addrDataObj)
+        .eq('id', editingAddressId)
+        .select()
+        .single();
+    } else {
+      // INSERT NEW
+      response = await supabase
+        .from('user_addresses')
+        .insert([addrDataObj])
+        .select()
+        .single();
+    }
+
+    const { data, error } = response;
 
     setSaveLoading(false);
 
-    // Check if error is because table doesn't exist yet (admin hasn't run sql script)
     if (error && error.message.includes('relation "public.user_addresses" does not exist')) {
       alert("System Error: The user_addresses table has not been created in the database yet. Please run the create_user_addresses_table.sql script.");
       return;
     } else if (error) {
-      alert("Error saving address: " + error.message);
+      alert(`Error ${editingAddressId ? 'updating' : 'saving'} address: ` + error.message);
     } else if (data) {
-      const newAddressesList = [data, ...addresses];
-      setAddresses(newAddressesList);
-      setSelectedAddress(data);
+      if (editingAddressId) {
+        // Update local state list
+        const updatedAddresses = addresses.map(a => a.id === editingAddressId ? data : a);
+        setAddresses(updatedAddresses);
+        if (selectedAddress?.id === editingAddressId) {
+          setSelectedAddress(data);
+        }
+      } else {
+        // Add to local state list
+        const newAddressesList = [data, ...addresses];
+        setAddresses(newAddressesList);
+        setSelectedAddress(data);
+      }
+      
       setIsAddingNewAddress(false);
+      setEditingAddressId(null);
 
       // Reset form
       setAddressForm({ full_name: '', mobile_number: '', address: '', city: '', state: '', pincode: '', is_default: false });
+    }
+  };
+
+  const handleEditAddress = (e: React.MouseEvent, addr: any) => {
+    e.stopPropagation(); // prevent selecting the address container
+    setAddressForm({
+      full_name: addr.full_name || '',
+      mobile_number: addr.mobile_number || '',
+      address: addr.address || '',
+      city: addr.city || '',
+      state: addr.state || '',
+      pincode: addr.pincode || '',
+      is_default: addr.is_default || false
+    });
+    setEditingAddressId(addr.id);
+    setIsAddingNewAddress(true);
+  };
+
+  const handleDeleteAddress = async (e: React.MouseEvent, addrId: string) => {
+    e.stopPropagation(); // prevent selecting the address container
+    
+    if (!window.confirm("Are you sure you want to delete this address?")) return;
+    
+    setIsDeleting(addrId);
+    
+    const { error } = await supabase
+      .from('user_addresses')
+      .delete()
+      .eq('id', addrId);
+      
+    setIsDeleting(null);
+    
+    if (error) {
+       alert("Error deleting address: " + error.message);
+    } else {
+       const newAddresses = addresses.filter(a => a.id !== addrId);
+       setAddresses(newAddresses);
+       
+       // If we deleted the currently selected address, drop the selection
+       if (selectedAddress?.id === addrId) {
+          setSelectedAddress(newAddresses.length > 0 ? newAddresses[0] : null);
+       }
+       
+       if (newAddresses.length === 0) {
+         setIsAddingNewAddress(true);
+       }
     }
   };
 
@@ -260,7 +335,7 @@ export default function CheckoutPage() {
                       <div
                         key={addr.id}
                         onClick={() => setSelectedAddress(addr)}
-                        className={`p-4 border cursor-pointer transition-all ${selectedAddress?.id === addr.id ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200 bg-white hover:border-zinc-400'}`}
+                        className={`p-4 border cursor-pointer transition-all relative group ${selectedAddress?.id === addr.id ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200 bg-white hover:border-zinc-400'}`}
                       >
                         <div className="flex justify-between items-start mb-2">
                           <div className="flex items-center gap-3">
@@ -271,6 +346,29 @@ export default function CheckoutPage() {
                               {addr.full_name}
                               {addr.is_default && <span className="px-2 py-0.5 bg-zinc-200 text-zinc-600 text-[8px] rounded-sm">DEFAULT</span>}
                             </p>
+                          </div>
+                          
+                          {/* ACTIONS: Edit & Delete (visible on hover or always on mobile) */}
+                          <div className="flex items-center gap-3 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
+                             <button 
+                               onClick={(e) => handleEditAddress(e, addr)}
+                               className="text-zinc-500 hover:text-black transition-colors"
+                               title="Edit Address"
+                             >
+                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                             </button>
+                             <button 
+                               onClick={(e) => handleDeleteAddress(e, addr.id)}
+                               disabled={isDeleting === addr.id}
+                               className={`${isDeleting === addr.id ? 'text-zinc-300' : 'text-red-500 hover:text-red-700'} transition-colors`}
+                               title="Delete Address"
+                             >
+                               {isDeleting === addr.id ? (
+                                   <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                               ) : (
+                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                               )}
+                             </button>
                           </div>
                         </div>
                         <div className="pl-7 space-y-2">
@@ -287,7 +385,11 @@ export default function CheckoutPage() {
                   </div>
 
                   <button
-                    onClick={() => setIsAddingNewAddress(true)}
+                    onClick={() => {
+                        setEditingAddressId(null);
+                        setAddressForm({ full_name: '', mobile_number: '', address: '', city: '', state: '', pincode: '', is_default: false });
+                        setIsAddingNewAddress(true);
+                    }}
                     className="mt-4 text-[10px] font-black uppercase tracking-widest text-zinc-600 hover:text-black hover:bg-zinc-100 transition-colors flex items-center gap-2 px-4 py-3 border border-zinc-200 bg-white"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -296,7 +398,9 @@ export default function CheckoutPage() {
                 </div>
               ) : (
                 <div className="p-6 md:p-8 bg-white border-l border-transparent relative z-0">
-                  <h3 className="text-xs font-bold uppercase tracking-widest mb-4">Add New Address</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-widest mb-4">
+                      {editingAddressId ? 'Edit Address' : 'Add New Address'}
+                  </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="md:col-span-2">
                       <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">Full Name</label>
@@ -372,11 +476,14 @@ export default function CheckoutPage() {
                       disabled={saveLoading}
                       className="bg-black text-white px-6 py-3 text-[10px] font-bold uppercase tracking-widest hover:bg-zinc-800 transition-colors disabled:opacity-50"
                     >
-                      {saveLoading ? 'Saving...' : 'Save & Use This Address'}
+                      {saveLoading ? 'Saving...' : (editingAddressId ? 'Update & Use This Address' : 'Save & Use This Address')}
                     </button>
                     {addresses.length > 0 && (
                       <button
-                        onClick={() => setIsAddingNewAddress(false)}
+                        onClick={() => {
+                            setIsAddingNewAddress(false);
+                            setEditingAddressId(null);
+                        }}
                         className="px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-black transition-colors"
                       >
                         Cancel
@@ -388,51 +495,41 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          {/* STEP 2: PAYMENT METHOD */}
+          {/* STEP 2: PAYMENT BUTTON */}
           <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both">
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 text-zinc-400 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full border border-zinc-300 text-zinc-400 flex items-center justify-center text-[9px]">2</span>
-              Payment Processing
-            </h2>
-
-            <div className="border border-zinc-200 p-6 md:p-8">
-              <div className="flex items-start md:items-center justify-between flex-col md:flex-row gap-6 mb-8">
-                <div>
-                  <h3 className="text-[13px] font-black uppercase tracking-widest text-zinc-900 flex items-center gap-2">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>
-                    Razorpay Secure
-                  </h3>
-                  <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-2">Cards / UPI / NetBanking / Wallets</p>
-                </div>
-
-                <div className="flex gap-2">
-                  <div className="w-10 h-6 border border-zinc-200 rounded flex items-center justify-center text-[8px] font-black text-zinc-400">UPI</div>
-                  <div className="w-10 h-6 border border-zinc-200 rounded flex items-center justify-center text-[8px] font-black text-zinc-400">VISA</div>
-                  <div className="w-10 h-6 border border-zinc-200 rounded flex items-center justify-center text-[8px] font-black text-zinc-400">MC</div>
-                </div>
-              </div>
-
-              <div className="bg-zinc-50 p-4 border border-zinc-100 flex items-center gap-3 mb-8">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-600"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></svg>
-                <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Encrypted 256-bit SSL Connection</p>
-              </div>
-
-              <button
+            <button
                 onClick={handlePayment}
                 disabled={payLoading || !cartItems?.length || !selectedAddress || isAddingNewAddress}
-                className="w-full bg-black text-white py-6 font-black uppercase tracking-[0.3em] text-[11px] hover:bg-zinc-800 transition-all disabled:bg-zinc-300 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl active:scale-[0.98]"
+                className="w-full bg-black text-white py-4 px-6 hover:bg-zinc-800 transition-all disabled:bg-zinc-300 disabled:cursor-not-allowed flex items-center justify-between shadow-lg hover:shadow-xl active:scale-[0.99] border border-black rounded-sm"
               >
-                {payLoading ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                    PROCESSING...
-                  </span>
-                ) : (
-                  <>AUTHORIZE PAYMENT — ₹{cartTotal}</>
+                {/* Left Side: Text and Price */}
+                <div className="flex items-center gap-3">
+                  {payLoading ? (
+                    <span className="flex items-center gap-2 font-black uppercase tracking-[0.2em] text-[12px]">
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                      PROCESSING...
+                    </span>
+                  ) : (
+                    <span className="font-black uppercase tracking-[0.2em] text-[12px] flex items-center gap-3">
+                      AUTHORIZE PAYMENT 
+                      <span className="text-zinc-400">|</span> 
+                      ₹{cartTotal}
+                    </span>
+                  )}
+                </div>
+
+                {/* Right Side: Gokwik Accepted Payments Image */}
+                {!payLoading && (
+                  <div className="flex items-center gap-3 border-l border-zinc-700 pl-4 py-1">
+                    <span className="text-[9px] uppercase tracking-widest text-zinc-400 font-bold hidden sm:block">Pay securely via</span>
+                    <img 
+                      src="https://pdp.gokwik.co/assets/icons/checkout-btn-icon.svg" 
+                      alt="Accepted Payment Methods" 
+                      className="h-5 w-auto"
+                    />
+                  </div>
                 )}
-                {!payLoading && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}
-              </button>
-            </div>
+            </button>
           </section>
         </div>
 
