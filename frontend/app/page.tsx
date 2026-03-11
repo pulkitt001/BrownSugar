@@ -44,6 +44,7 @@ export default function Home() {
         "Each formula balances science-backed actives with nourishing botanicals, so your skin gets the best of both worlds.",
     }
   ];
+  
 
   const [scrollProgress, setScrollProgress] = useState(0);
 
