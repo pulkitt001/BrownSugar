@@ -66,7 +66,7 @@ function ProfileContent() {
       .from('orders')
       .select('*')
       .eq('user_id', session.user.id)
-      .eq('status', 'completed') // Show only completed history
+      .in('status', ['delivered', 'completed', 'cancelled']) // Show only finished orders
       .order('created_at', { ascending: false });
 
     setProfile({

@@ -26,7 +26,7 @@ function OrderContent() {
         .from('orders')
         .select('*')
         .eq('user_id', session.user.id)
-        .neq('status', 'completed') // Show only active orders
+        .not('status', 'in', '("delivered","completed","cancelled")') // Show only strictly active orders
         .order('created_at', { ascending: false });
 
       if (error) {

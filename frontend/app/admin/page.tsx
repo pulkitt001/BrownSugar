@@ -132,14 +132,14 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-semibold text-gray-800">Quick Actions</h2>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    {/* <div className="grid grid-cols-2 gap-4">
                         <button className="p-4 bg-gray-50 rounded-lg text-center hover:bg-gray-100 transition-colors">
                             <span className="block font-medium text-gray-700">Add Product</span>
                         </button>
                         <button className="p-4 bg-gray-50 rounded-lg text-center hover:bg-gray-100 transition-colors">
                             <span className="block font-medium text-gray-700">View Orders</span>
                         </button>
-                    </div>
+                    </div> */}
                 </div>
             </div>
         </div>

@@ -8,6 +8,8 @@ export default function HeroSlider() {
   const slidesWithClone = [...heroSlides, heroSlides[0]];
   const [current, setCurrent] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Function to handle automatic sliding
@@ -56,11 +58,43 @@ export default function HeroSlider() {
     startSlider(); // Reset timer on manual click
   };
 
+  // --- TOUCH SWIPE EVENT HANDLERS ---
+  const minSwipeDistance = 50;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null); // otherwise the swipe is fired even with usual touch events
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+    
+    if (isLeftSwipe) {
+      nextSlide();
+    }
+    if (isRightSwipe) {
+      prevSlide();
+    }
+  };
+
   return (
     <section className="relative w-full bg-white pt-16 md:pt-20 overflow-hidden">
       {/* Container aligned with Navbar Content (1440px) */}
       <div className="w-full group">
-        <div className="relative w-full aspect-[3/1] overflow-hidden bg-gray-100">
+        <div 
+          className="relative w-full aspect-[3/1] overflow-hidden bg-gray-100"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
 
           {/* SLIDER TRACK */}
           <div

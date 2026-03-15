@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { Upload, ArrowLeft } from 'lucide-react';
@@ -12,7 +12,8 @@ interface Product {
     name: string;
 }
 
-export default function EditConcern({ params }: { params: { id: string } }) {
+export default function EditConcern({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = use(params);
     const [loading, setLoading] = useState(false);
     const [initialLoading, setInitialLoading] = useState(true);
     const [formData, setFormData] = useState({
@@ -34,7 +35,7 @@ export default function EditConcern({ params }: { params: { id: string } }) {
                 const { data: concernData, error: concernError } = await supabase
                     .from('concerns')
                     .select('*')
-                    .eq('id', params.id)
+                    .eq('id', id)
                     .single();
 
                 if (concernError) throw concernError;
@@ -59,7 +60,7 @@ export default function EditConcern({ params }: { params: { id: string } }) {
         };
 
         fetchData();
-    }, [params.id, router]);
+    }, [id, router]);
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -122,7 +123,7 @@ export default function EditConcern({ params }: { params: { id: string } }) {
             const { error } = await supabase
                 .from('concerns')
                 .update(payload)
-                .eq('id', params.id);
+                .eq('id', id);
 
             if (error) throw error;
 
