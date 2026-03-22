@@ -53,6 +53,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     if (!product) return notFound();
   }
 
+  // 1b. Fetch dynamic reviews for this product
+  if (product?.id) {
+    const { data: reviews } = await supabase.from('reviews').select('rating').eq('product_id', product.id).eq('status', 'approved');
+    const ratingCount = reviews ? reviews.length : 0;
+    const ratingAvg = ratingCount > 0 ? Number((reviews!.reduce((a, c) => a + c.rating, 0) / ratingCount).toFixed(1)) : 5; // Default 5 if no reviews
+    
+    product.rating_count = ratingCount;
+    product.rating_avg = ratingAvg;
+  }
+
   // 2. Fetch related products for the slider
   let { data: allProducts } = await supabase
     .from('products')

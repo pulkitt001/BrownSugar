@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/context/CartContext";
+import StarRating from "@/components/StarRating";
 
 type ProductCardProps = {
   slug: string;
@@ -112,13 +113,7 @@ export default function ProductCard({
           </h3>
 
           <div className="flex items-center gap-1 mt-1">
-            <div className="flex items-center">
-              {[...Array(5)].map((_, i) => (
-                <svg key={i} width="10" height="10" viewBox="0 0 24 24" fill={i < Math.floor(ratingStats?.average || 0) ? "black" : "none"} stroke="black" strokeWidth="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              ))}
-            </div>
+            <StarRating rating={ratingStats?.average || 5} size={10} />
             <span className="text-[10px] font-bold text-gray-900">{ratingStats?.average || 0}</span>
             <span className="text-[10px] text-gray-400">({ratingStats?.totalCount || 0} reviews)</span>
           </div>

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { products } from '@/data/products';
 import { useCart } from '@/context/CartContext';
 import ProductCard from '@/components/ProductCard';
+import ProductReviews from '@/components/ProductReviews';
+import StarRating from '@/components/StarRating';
 import React, { useState, useRef, useEffect } from 'react';
 
 export default function ProductClient({ product, allProducts }: { product: any, allProducts: any[] }) {
@@ -104,16 +106,10 @@ export default function ProductClient({ product, allProducts }: { product: any, 
           </h1>
 
           <div className="flex items-center gap-2 mt-3 md:mt-4">
-            <div className="flex items-center gap-0.5">
-              {[...Array(5)].map((_, i) => (
-                <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i < 4 ? "black" : "none"} stroke="black" strokeWidth="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              ))}
-            </div>
-            <span className="text-[10px] md:text-[11px] font-black uppercase tracking-widest ml-1 border-b border-black cursor-pointer">
+            <StarRating rating={product.rating_avg !== undefined ? product.rating_avg : 5} size={12} />
+            <a href="#reviews" className="text-[10px] md:text-[11px] font-black uppercase tracking-widest ml-1 border-b border-black cursor-pointer hover:text-gray-500 transition-colors">
               {product.rating_count !== undefined ? product.rating_count : (product.ratingStats?.totalCount || 0)} Reviews
-            </span>
+            </a>
           </div>
 
           <p className="text-sm md:text-lg text-gray-500 mt-4 md:mt-6 leading-relaxed font-medium">
@@ -253,33 +249,9 @@ export default function ProductClient({ product, allProducts }: { product: any, 
         </div>
       </section>
 
-      {/* --- SECTION 5: COMPLIMENTS --- */}
-      <section className="py-12 md:py-20 border-t bg-gray-50 border-gray-100 overflow-hidden">
-        <div className="max-w-6xl mx-auto mb-10 px-4">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-            <div>
-              <h2 className="text-[11px] font-black uppercase tracking-[0.6em] text-gray-400 mb-3">Social Proof</h2>
-            </div>
-          </div>
-        </div>
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-4">
-          {[1, 2, 3].map((review) => (
-            <div key={review} className="bg-white border border-gray-200 p-6 md:p-10 transition hover:border-black">
-              <div className="text-black mb-4 text-xs tracking-widest">★★★★★</div>
-              <p className="text-sm md:text-base font-medium leading-relaxed text-gray-700 mb-8 italic">
-                “Absolutely clinical results. My skin barrier felt restored after just one session. Texture improved noticeably.”
-              </p>
-              <div className="flex items-center gap-4 pt-6 border-t border-gray-100">
-                <div className="w-10 h-10 bg-black text-white flex items-center justify-center font-black text-xs rounded-full">AK</div>
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black">Aman Kumar</p>
-                  <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Verified Buyer</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div id="reviews">
+        <ProductReviews productId={product.id} />
+      </div>
 
       {/* --- SECTION 6: YOU MIGHT ALSO LIKE (Complete with Slider Buttons) --- */}
       <section className="py-16 md:py-24 border-t border-gray-100 w-full overflow-hidden px-4 md:px-10 relative group">

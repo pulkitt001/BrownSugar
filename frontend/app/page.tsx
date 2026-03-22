@@ -30,5 +30,24 @@ export default async function Home() {
   // Filter out 'acne' as requested previously
   const concerns = concernsData ? concernsData.filter(c => c.name.toLowerCase() !== 'acne') : [];
 
+  // Fetch Approved Reviews to calculate dynamic stars
+  const { data: reviews } = await supabase.from('reviews').select('product_id, rating').eq('status', 'approved');
+  if (reviews) {
+    const reviewStats: Record<string, { sum: number; count: number }> = {};
+    for (const r of reviews) {
+      if (!reviewStats[r.product_id]) reviewStats[r.product_id] = { sum: 0, count: 0 };
+      reviewStats[r.product_id].sum += r.rating;
+      reviewStats[r.product_id].count += 1;
+    }
+    products.forEach((p: any) => {
+      const stats = reviewStats[p.id];
+      if (stats && stats.count > 0) {
+        p.ratingStats = { average: Number((stats.sum / stats.count).toFixed(1)), totalCount: stats.count };
+      } else {
+        p.ratingStats = { average: 5, totalCount: 0 };
+      }
+    });
+  }
+
   return <HomeClient initialProducts={products} initialConcerns={concerns} />;
 }
