@@ -62,15 +62,16 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
     setError("");
 
     const next = sessionStorage.getItem('redirectAfterLogin');
+    // Use the exact production URL if deployed, otherwise fallback to localhost for development
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
     const redirectUrl = next
-      ? `${window.location.origin}/api/auth/callback?next=${next}`
-      : `${window.location.origin}/api/auth/callback`;
+      ? `${baseUrl}/auth/callback?next=${next}`
+      : `${baseUrl}/auth/callback`;
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        // This ensures the user comes back to http://localhost:3000/api/auth/callback
-        // which triggers the route.ts file we created in Step 3
+        // Redirects to app/auth/callback/route.ts
         redirectTo: redirectUrl,
         queryParams: {
           access_type: 'offline',
