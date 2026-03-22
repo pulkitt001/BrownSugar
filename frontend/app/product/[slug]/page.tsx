@@ -37,7 +37,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       // Fetch related products for slider
       const { data: related, error: relatedErr } = await supabase
         .from('products')
-        .select('name, slug, images, price, concern')
+        .select('name, slug, images, price, mrp, concern')
         .neq('slug', slug)
         .limit(10);
 

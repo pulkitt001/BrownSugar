@@ -9,6 +9,7 @@ type ProductCardProps = {
   slug: string;
   name: string;
   price: string;
+  mrp?: string | number;
   images: string[];
   concern?: string;
   ratingStats?: {
@@ -21,12 +22,15 @@ export default function ProductCard({
   slug,
   name,
   price,
+  mrp,
   images,
   concern,
   ratingStats,
 }: ProductCardProps) {
   const { addToCart, cartItems, updateQuantity } = useCart();
   const [currentIdx, setCurrentIdx] = useState(0);
+
+  const displayMrp = mrp ? Number(mrp) : Number(price) + 300;
 
   // Check if item is already in cart to toggle UI
   const cartItem = cartItems.find((item) => item.slug === slug);
@@ -121,7 +125,7 @@ export default function ProductCard({
 
           <div className="mt-3 flex items-baseline gap-2 pb-4">
             <span className="text-[14px] font-semibold text-black"> MRP </span>
-            <span className="text-[12px] text-gray-400 line-through">₹{Number(price)}</span>
+            <span className="text-[12px] text-gray-400 line-through">₹{displayMrp}</span>
             <span className="text-[16px] font-bold text-black">₹{price}</span>
           </div>
         </div>
