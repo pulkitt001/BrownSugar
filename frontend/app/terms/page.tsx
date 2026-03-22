@@ -97,7 +97,7 @@ export default function TermsPage() {
             {/* Intro */}
             <section id="intro">
               <p className="text-zinc-600 leading-7">
-                This is an agreement between you (&apos;You/User&apos;) and Gracea Cosmetics Private Limited (hereinafter referred to as &apos;Brownsugar&apos;). These Terms &amp; Conditions govern your access to and use of our Website. By accessing and/or using the Website, You agree to be bound by these Terms. The Terms may be updated by Gracea Cosmetics Private Limited from time to time without notice.
+                This is an agreement between you (&apos;You/User&apos;) and Gracea Cosmetics Private Limited (here in after referred to as &apos;Brownsugar&apos;). These Terms &amp; Conditions govern your access to and use of our Website. By accessing and/or using the Website, You agree to be bound by these Terms. The Terms may be updated by Gracea Cosmetics Private Limited from time to time without notice.
               </p>
             </section>
 
@@ -108,7 +108,7 @@ export default function TermsPage() {
               </h2>
               <ul className="space-y-4">
                 <RightItem desc="The Website is only to be accessed and/or used by persons who are competent to contract under laws in force in India." />
-                <RightItem desc="Notwithstanding the above, minors, i.e., persons below the age of 18, and persons with disability, can only access and/or use the Website when under the supervision and/or with prior permission of, a parent and/or such legal guardian." />
+                <RightItem desc="Not with standing the above, minors, i.e., persons below the age of 18, and persons with disability, can only access and/or use the Website when under the supervision and/or with prior permission of, a parent and/or such legal guardian." />
                 <RightItem desc="By using/accessing the Website, You represent and warrant that you meet the eligibility requirement." />
               </ul>
             </section>

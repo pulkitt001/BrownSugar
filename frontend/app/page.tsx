@@ -94,7 +94,9 @@ export default function Home() {
         .from('concerns')
         .select('id, name, image_url')
         .order('created_at', { ascending: true });
-      if (data) setConcerns(data);
+      if (data) {
+        setConcerns(data.filter(c => c.name.toLowerCase() !== 'acne'));
+      }
       setConcernsLoading(false);
     };
 
@@ -226,7 +228,7 @@ export default function Home() {
             <>
               <div 
                 ref={concernsScrollRef}
-                className="flex flex-nowrap gap-4 md:gap-6 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-6 px-1"
+                className="flex flex-nowrap md:justify-center gap-4 md:gap-6 overflow-x-auto md:overflow-hidden scrollbar-hide snap-x md:snap-none snap-mandatory pb-6 px-1"
               >
                   {concerns.map((concern) => (
                       <Link 
@@ -261,7 +263,7 @@ export default function Home() {
               </div>
 
               {/* PROGRESS BAR INDICATOR FOR CONCERNS */}
-              <div className="max-w-[200px] mx-auto mt-2 md:mt-4">
+              <div className="max-w-[200px] mx-auto mt-2 md:mt-4 md:hidden">
                 <div className="h-[2px] w-full bg-gray-200 relative overflow-hidden">
                    <div 
                       className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"

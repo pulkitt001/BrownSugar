@@ -36,7 +36,7 @@ function ShopContent() {
         // 1. Fetch all concerns for the filter bar
         const { data: concernsData } = await supabase.from('concerns').select('id, name, product_ids');
         if (concernsData) {
-            setConcerns(concernsData);
+            setConcerns(concernsData.filter(c => c.name.toLowerCase() !== 'acne'));
         }
 
         // 2. Fetch products based on active concern or fetch all

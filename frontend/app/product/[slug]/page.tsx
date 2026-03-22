@@ -57,6 +57,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const [mainImage, setMainImage] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
   const sliderRef = useRef<HTMLDivElement>(null);
+  const mainGalleryRef = useRef<HTMLDivElement>(null);
 
   // Initialize main image safely when product loads
   useEffect(() => {
@@ -94,23 +95,45 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
         {/* GALLERY AREA */}
         <div className="w-full space-y-4 md:space-y-6">
-          <div className="relative aspect-square w-full bg-[#FBFBFB] overflow-hidden rounded-sm border border-gray-50">
-            <Image
-              src={mainImage}
-              alt={product.name}
-              fill
-              className="object-contain"
-              priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-            />
+          <div 
+            ref={mainGalleryRef}
+            className="flex w-full aspect-square bg-[#FBFBFB] overflow-x-auto snap-x snap-mandatory scrollbar-hide rounded-sm border border-gray-50"
+            onScroll={(e) => {
+              const element = e.currentTarget;
+              const index = Math.round(element.scrollLeft / element.clientWidth);
+              if (product.images[index] && product.images[index] !== mainImage) {
+                setMainImage(product.images[index]);
+              }
+            }}
+          >
+            {product.images.map((img: string, idx: number) => (
+              <div key={idx} className="relative min-w-full h-full flex-shrink-0 snap-center">
+                <Image
+                  src={img}
+                  alt={`${product.name} - ${idx + 1}`}
+                  fill
+                  className="object-contain"
+                  priority={idx === 0}
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                />
+              </div>
+            ))}
           </div>
           {/* Thumbnails */}
-          <div className="flex gap-2 md:gap-4 overflow-x-auto pb-2 scrollbar-hide justify-start md:justify-center">
+          <div className="flex gap-2 md:gap-4 overflow-x-auto py-2 px-1 scrollbar-hide justify-start w-full">
             {product.images.map((img: string, idx: number) => (
               <button
                 key={idx}
-                onClick={() => setMainImage(img)}
-                className={`relative flex-shrink-0 w-16 h-16 md:w-20 md:h-20 border transition-all ${mainImage === img ? "border-black scale-105" : "border-transparent opacity-40 hover:opacity-100"
+                onClick={() => {
+                  setMainImage(img);
+                  if (mainGalleryRef.current) {
+                    mainGalleryRef.current.scrollTo({
+                      left: mainGalleryRef.current.clientWidth * idx,
+                      behavior: 'smooth'
+                    });
+                  }
+                }}
+                className={`relative flex-shrink-0 w-16 h-16 md:w-20 md:h-20 border transition-all opacity-100 ${mainImage === img ? "border-black/10 scale-105" : "border-transparent"
                   }`}
               >
                 <Image src={img} alt="Thumbnail" fill className="object-cover" />
