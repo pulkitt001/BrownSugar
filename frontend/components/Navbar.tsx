@@ -27,6 +27,8 @@ const Navbar = () => {
   const [allProducts, setAllProducts] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const desktopProfileRef = useRef<HTMLDivElement>(null);
+  const mobileProfileRef = useRef<HTMLDivElement>(null);
 
   // 🔹 AUTH & PROFILE STATES
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -79,6 +81,20 @@ const Navbar = () => {
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // 🔹 CLOSE PROFILE DROPDOWN ON CLICK OUTSIDE
+  useEffect(() => {
+    const handleClickOutsideProfile = (event: MouseEvent) => {
+      const isOutsideMobile = mobileProfileRef.current ? !mobileProfileRef.current.contains(event.target as Node) : true;
+      const isOutsideDesktop = desktopProfileRef.current ? !desktopProfileRef.current.contains(event.target as Node) : true;
+      
+      if (isOutsideMobile && isOutsideDesktop) {
+        setIsProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutsideProfile);
+    return () => document.removeEventListener("mousedown", handleClickOutsideProfile);
   }, []);
 
   // 🔹 FETCH AUTH STATUS
@@ -262,7 +278,7 @@ const Navbar = () => {
               </button>
 
               {/* Profile icon */}
-              <div className="relative">
+              <div className="relative" ref={mobileProfileRef}>
                 {user ? (
                   <button
                     type="button"
@@ -376,8 +392,7 @@ const Navbar = () => {
               {/* 🔹 AUTH SECTION */}
               <div
                 className="relative"
-                onMouseEnter={() => user && setIsProfileOpen(true)}
-                onMouseLeave={() => setIsProfileOpen(false)}
+                ref={desktopProfileRef}
               >
                 {user ? (
                   /* 🔹 LOGGED IN: Filled Icon */
