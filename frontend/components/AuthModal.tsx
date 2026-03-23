@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-
+import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -56,32 +56,45 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
 
   // --- HANDLERS ---
 
-  // 1. Google Login (Reduces Friction)
-  const handleGoogleLogin = async () => {
+  // 1. Google Login (Client Side)
+  const handleGoogleSuccess = async (credentialResponse: any) => {
     setLoading(true);
     setError("");
 
-    const next = sessionStorage.getItem('redirectAfterLogin');
-    // Use the exact production URL if deployed, otherwise fallback to localhost for development
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-    const redirectUrl = next
-      ? `${baseUrl}/auth/callback?next=${next}`
-      : `${baseUrl}/auth/callback`;
+    try {
+      const idToken = credentialResponse.credential;
+      if (!idToken) throw new Error("No ID token received from Google");
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        // Redirects to app/auth/callback/route.ts
-        redirectTo: redirectUrl,
-        queryParams: {
-          access_type: 'offline',
-          prompt: 'consent',
-        },
-      },
-    });
+      const { data, error } = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: idToken,
+      });
 
-    if (error) {
-      setError(error.message);
+      if (error) throw error;
+
+      // Check Profile
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', data.user.id)
+        .single();
+
+      if (profile) {
+        onClose();
+        onClose();
+        const next = sessionStorage.getItem('redirectAfterLogin');
+        if (next) {
+          sessionStorage.removeItem('redirectAfterLogin');
+          window.location.href = next;
+        } else {
+          window.location.reload();
+        }
+      } else {
+        setStep("REGISTER");
+      }
+    } catch (err: any) {
+      setError(err.message || "Failed to login with Google");
+    } finally {
       setLoading(false);
     }
   };
@@ -246,33 +259,20 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
             {/* --- GOOGLE BUTTON (Only visible on Step 1) --- */}
             {step === 'EMAIL' && (
               <div className="mb-8">
-                <button
-                  onClick={handleGoogleLogin}
-                  className="w-full flex items-center justify-center gap-3 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-black transition-all py-3.5 shadow-sm group"
-                >
-                  {/* Google SVG Logo */}
-                  <svg className="w-5 h-5" viewBox="0 0 24 24">
-                    <path
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                      fill="#4285F4"
+                <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "63972782709-cmi23632kpgsmu7rd0kk0h3392kakqlk.apps.googleusercontent.com"}>
+                  <div className="flex justify-center w-full">
+                    <GoogleLogin
+                      onSuccess={handleGoogleSuccess}
+                      onError={() => setError("Google login was canceled or failed")}
+                      useOneTap
+                      theme="outline"
+                      size="large"
+                      text="continue_with"
+                      shape="rectangular"
+                      width="350"
                     />
-                    <path
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                      fill="#34A853"
-                    />
-                    <path
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                      fill="#FBBC05"
-                    />
-                    <path
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                      fill="#EA4335"
-                    />
-                  </svg>
-                  <span className="text-sm font-semibold text-gray-700 group-hover:text-black transition-colors">
-                    Continue with Google
-                  </span>
-                </button>
+                  </div>
+                </GoogleOAuthProvider>
 
                 <div className="relative flex items-center justify-center mt-6 mb-2">
                   <div className="absolute inset-0 flex items-center">
