@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { cookies } from 'next/headers';
+import { createShiprocketOrder } from '@/lib/shiprocket';
+
+export async function POST(request: NextRequest) {
+    try {
+        const {
+            amount,
+            currency,
+            items,
+            shipping_address,
+            shipping_charges
+        } = await request.json();
+
+        // Get User
+        const cookieStore = await cookies();
+        const supabase = createServerClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+            {
+                cookies: {
+                    get(name: string) {
+                        return cookieStore.get(name)?.value
+                    },
+                    set(name: string, value: string, options: CookieOptions) {
+                        cookieStore.set({ name, value, ...options })
+                    },
+                    remove(name: string, options: CookieOptions) {
+                        cookieStore.set({ name, value: '', ...options })
+                    },
+                },
+            }
+        );
+
+        const { data: { user } } = await supabase.auth.getUser();
+
+        if (!user) {
+            return NextResponse.json({ error: 'User must be logged in to save order' }, { status: 401 });
+        }
+
+        // Save Order
+        const { data, error } = await supabase
+            .from('orders')
+            .insert([
+                {
+                    user_id: user.id,
+                    amount: amount,
+                    currency: currency,
+                    status: 'pending',
+                    payment_status: 'cod',
+                    items: items,
+                    shipping_address: shipping_address
+                },
+            ])
+            .select()
+            .single();
+
+        if (error) {
+            console.error('Error saving COD order:', error);
+            return NextResponse.json({ error: error.message }, { status: 500 });
+        }
+
+        // Try Shiprocket Sync
+        try {
+            // Fetch User Profile for Shiprocket Details
+            const { data: profile } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', user.id)
+              .single();
+
+            await createShiprocketOrder(
+              data.id,
+              profile,
+              shipping_address,
+              items,
+              amount,
+              shipping_charges,
+              'COD'
+            );
+        } catch (shiprocketError) {
+            console.error("Shiprocket integration failed, but order was saved:", shiprocketError);
+        }
+
+        return NextResponse.json({ success: true, order: data });
+
+    } catch (error: any) {
+        console.error('Error processing COD order:', error);
+        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    }
+}

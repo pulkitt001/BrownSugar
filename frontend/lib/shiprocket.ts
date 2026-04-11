@@ -29,7 +29,8 @@ export async function createShiprocketOrder(
   shippingAddress: any,
   items: any[],
   totalAmount: number,
-  shippingCharges: number = 0
+  shippingCharges: number = 0,
+  paymentMethod: 'Prepaid' | 'COD' = 'Prepaid'
 ) {
   try {
     const token = await getShiprocketToken();
@@ -67,7 +68,7 @@ export async function createShiprocketOrder(
       billing_phone: userProfile?.mobile_number || '9999999999',
       shipping_is_billing: true,
       order_items: orderItems,
-      payment_method: 'Prepaid',
+      payment_method: paymentMethod,
       shipping_charges: shippingCharges,
       giftwrap_charges: 0,
       transaction_charges: 0,

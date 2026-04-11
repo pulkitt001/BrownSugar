@@ -30,6 +30,7 @@ export default function CheckoutPage() {
 
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'prepaid' | 'cod'>('prepaid');
 
   useEffect(() => {
     const initializeCheckout = async () => {
@@ -223,6 +224,45 @@ export default function CheckoutPage() {
     }
 
     setPayLoading(true);
+
+    if (paymentMethod === 'cod') {
+      try {
+        const res = await fetch("/api/orders/cod", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: finalTotal,
+            shipping_charges: shippingCharge,
+            currency: "INR",
+            items: cartItems,
+            shipping_address: {
+              line1: selectedAddress?.address || "",
+              city: selectedAddress?.city || "",
+              state: selectedAddress?.state || "",
+              postal_code: selectedAddress?.pincode || "",
+              country: "India",
+            },
+          }),
+        });
+
+        const data = await res.json();
+        if (res.ok && data.success) {
+          if (clearCart) clearCart();
+          router.push('/orders?success=true');
+        } else {
+          console.error("Backend Error:", data.error);
+          alert("Order failed to save: " + data.error);
+        }
+      } catch (error: any) {
+        console.error("API Error:", error.message);
+        alert("Failed to reach backend API: " + error.message);
+      } finally {
+        setPayLoading(false);
+      }
+      return; // Stop right here
+    }
+
+    // PREPAID LOGIC
     const isScriptLoaded = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
 
     if (!isScriptLoaded) {
@@ -504,8 +544,26 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          {/* STEP 2: PAYMENT BUTTON */}
-          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both">
+          {/* STEP 2: PAYMENT METHOD */}
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both space-y-6">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-4 text-zinc-400 flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[9px]">2</span>
+              Payment Method
+            </h2>
+            <div className="flex flex-col gap-3">
+              <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'prepaid' ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200'}`}>
+                <input type="radio" name="payment" checked={paymentMethod === 'prepaid'} onChange={() => setPaymentMethod('prepaid')} className="w-4 h-4 accent-black" />
+                <span className="font-bold text-sm tracking-widest uppercase">Prepaid (Razorpay)</span>
+              </label>
+              <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'cod' ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200'}`}>
+                <input type="radio" name="payment" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="w-4 h-4 accent-black" />
+                <span className="font-bold text-sm tracking-widest uppercase">Cash on Delivery (COD)</span>
+              </label>
+            </div>
+          </section>
+
+          {/* STEP 3: PAYMENT BUTTON */}
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both pt-4">
             <button
                 onClick={handlePayment}
                 disabled={payLoading || !cartItems?.length || !selectedAddress || isAddingNewAddress}
@@ -520,7 +578,7 @@ export default function CheckoutPage() {
                     </span>
                   ) : (
                     <span className="font-black uppercase tracking-[0.2em] text-[12px] flex items-center gap-3">
-                      AUTHORIZE PAYMENT 
+                      {paymentMethod === 'cod' ? 'CONFIRM ORDER' : 'AUTHORIZE PAYMENT'} 
                       <span className="text-zinc-400">|</span> 
                       ₹{finalTotal}
                     </span>
@@ -528,7 +586,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Right Side: Gokwik Accepted Payments Image */}
-                {!payLoading && (
+                {!payLoading && paymentMethod === 'prepaid' && (
                   <div className="flex items-center gap-3 border-l border-zinc-700 pl-4 py-1">
                     <span className="text-[9px] uppercase tracking-widest text-zinc-400 font-bold hidden sm:block">Pay securely via</span>
                     <img 

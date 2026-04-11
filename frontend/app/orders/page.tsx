@@ -26,7 +26,6 @@ function OrderContent() {
         .from('orders')
         .select('*')
         .eq('user_id', session.user.id)
-        .not('status', 'in', '("delivered","completed","cancelled")') // Show only strictly active orders
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -88,6 +87,27 @@ function OrderContent() {
     }
   };
 
+  const handleExchangeRequest = async (orderId: string) => {
+    if (!window.confirm("Are you sure you want to request an exchange for this order?")) return;
+
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ 
+          exchange_status: 'requested', 
+          exchange_requested_at: new Date().toISOString() 
+        })
+        .eq('id', orderId);
+
+      if (error) throw error;
+      alert("Exchange request submitted successfully. We will contact you soon.");
+      setOrders(current => current.map(o => o.id === orderId ? { ...o, exchange_status: 'requested' } : o));
+    } catch (err) {
+      console.error("Error requesting exchange:", err);
+      alert("Failed to submit exchange request. Please contact support.");
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-500 gap-4">
@@ -101,15 +121,15 @@ function OrderContent() {
     <div className="min-h-screen bg-[#f9f9f9] py-12 px-4 sm:px-6 lg:px-8 font-sans transition-all duration-300">
       <div className="max-w-[1000px] mx-auto mt-10">
         <div className="mb-8 border-b border-gray-200 pb-6">
-          <h1 className="text-3xl font-bold text-gray-900">Active Orders</h1>
-          <p className="text-gray-500 text-sm mt-2">Track the status of your current ongoing shipments.</p>
+          <h1 className="text-3xl font-bold text-gray-900">My Orders</h1>
+          <p className="text-gray-500 text-sm mt-2">View and track all your orders.</p>
         </div>
 
         {orders.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-2xl shadow-sm border border-gray-100">
             <Package className="mx-auto h-12 w-12 text-gray-300 mb-4" />
-            <h3 className="text-lg font-medium text-gray-900">No active orders found</h3>
-            <p className="text-sm text-gray-500 mt-2 mb-6">You don't have any ongoing shipments right now.</p>
+            <h3 className="text-lg font-medium text-gray-900">No orders found</h3>
+            <p className="text-sm text-gray-500 mt-2 mb-6">You haven't placed any orders yet.</p>
             <button onClick={() => router.push('/')} className="px-6 py-2.5 bg-black text-white rounded-full text-sm font-medium hover:bg-gray-800 transition-colors">
               Continue Shopping
             </button>
@@ -298,6 +318,27 @@ function OrderContent() {
                           </div>
                         )}
                       </div>
+
+                      {/* EXCHANGE ORDER ACTION (Only allowed for delivered within 3 days) */}
+                      {order.status === 'delivered' && (
+                        <div className="mt-4 pt-6 border-t border-gray-100 flex flex-col items-end gap-2">
+                          {order.exchange_status === 'requested' ? (
+                              <p className="text-sm font-medium text-amber-600 bg-amber-50 px-4 py-2 rounded-lg">Exchange Requested</p>
+                          ) : order.delivered_at && (new Date().getTime() - new Date(order.delivered_at).getTime() <= 3 * 24 * 60 * 60 * 1000) ? (
+                              <div className="flex flex-col items-end gap-2">
+                                <button
+                                  onClick={() => handleExchangeRequest(order.id)}
+                                  className="px-5 py-2.5 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-all shadow-sm"
+                                >
+                                  Request Exchange
+                                </button>
+                                <p className="text-[10px] text-gray-500 italic max-w-sm text-right">Returns are not accepted after delivery. You can request an exchange within 3 days of delivery.</p>
+                              </div>
+                          ) : (
+                              <p className="text-[11px] text-gray-500 italic">Exchange window has closed (3 days past delivery). Returns are not accepted.</p>
+                          )}
+                        </div>
+                      )}
 
                       {/* CANCEL ORDER ACTION (Only allowed for pending/processing) */}
                       {(order.status === 'pending' || order.status === 'processing' || order.status === 'paid') && (
