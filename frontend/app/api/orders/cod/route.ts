@@ -48,7 +48,8 @@ export async function POST(request: NextRequest) {
                     amount: amount,
                     currency: currency,
                     status: 'pending',
-                    payment_status: 'cod',
+                    razorpay_order_id: `COD_ORDER_${Date.now()}`,
+                    razorpay_payment_id: 'COD',
                     items: items,
                     shipping_address: shipping_address
                 },
@@ -65,19 +66,19 @@ export async function POST(request: NextRequest) {
         try {
             // Fetch User Profile for Shiprocket Details
             const { data: profile } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', user.id)
-              .single();
+                .from('profiles')
+                .select('*')
+                .eq('id', user.id)
+                .single();
 
             await createShiprocketOrder(
-              data.id,
-              profile,
-              shipping_address,
-              items,
-              amount,
-              shipping_charges,
-              'COD'
+                data.id,
+                profile,
+                shipping_address,
+                items,
+                amount,
+                shipping_charges,
+                'COD'
             );
         } catch (shiprocketError) {
             console.error("Shiprocket integration failed, but order was saved:", shiprocketError);
