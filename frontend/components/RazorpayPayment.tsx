@@ -39,7 +39,7 @@ const RazorpayPayment: React.FC<RazorpayPaymentProps> = ({ amount, currency = 'I
                 key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, // Use public key here
                 amount: order.amount,
                 currency: order.currency,
-                name: 'BrownSugar',
+                name: 'Brownsugar',
                 description: 'Test Transaction',
                 order_id: order.id,
                 handler: async function (response: any) {

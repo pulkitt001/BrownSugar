@@ -107,9 +107,9 @@ export default function ContactPage() {
                   <div>
                     <p className="text-sm font-semibold text-gray-900 mb-1">Office Address</p>
                     <p className="text-sm text-gray-600 leading-relaxed">
-                      Brownsugar Skincare Pvt. Ltd.<br />
-                      Sector 62, Noida,<br />
-                      Uttar Pradesh, India
+                      Gracea Cosmetics Private Limited<br />
+                      C 109, First Floor, Metro Plaza Delhi Road<br />
+                      Meerut, Uttar Pradesh, India
                     </p>
                   </div>
                 </div>

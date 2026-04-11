@@ -91,7 +91,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
                 <div className="flex items-center justify-between h-16 px-6 bg-amber-900 text-white">
-                    <span className="text-xl font-semibold tracking-wide">BrownSugar Admin</span>
+                    <span className="text-xl font-semibold tracking-wide">Brownsugar Admin</span>
                     <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white">
                         <X size={24} />
                     </button>
