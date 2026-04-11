@@ -301,7 +301,7 @@ function OrderContent() {
 
                       {/* CANCEL ORDER ACTION (Only allowed for pending/processing) */}
                       {(order.status === 'pending' || order.status === 'processing' || order.status === 'paid') && (
-                        <div className="mt-4 pt-6 border-t border-gray-100 flex justify-end">
+                        <div className="mt-4 pt-6 border-t border-gray-100 flex flex-col items-end gap-2">
                           <button
                             onClick={() => handleCancelOrder(order.id)}
                             disabled={cancellingOrderId === order.id}
@@ -313,6 +313,7 @@ function OrderContent() {
                               <><AlertCircle size={16} /> Cancel Order</>
                             )}
                           </button>
+                          <p className="text-[10px] text-gray-400">Cancellations are only allowed before the order is shipped.</p>
                         </div>
                       )}
 

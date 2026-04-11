@@ -95,7 +95,7 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-900 mb-1">Call Us (Retail Only)</p>
-                    <a href="tel:+919876543210" className="text-sm text-gray-600 hover:text-[#fb6900] transition-colors">+91 98765 43210</a>
+                    <a href="tel:+91" className="text-sm text-gray-600 hover:text-[#fb6900] transition-colors">+91 98765 43210</a>
                     <p className="text-xs text-gray-400 mt-1">Mon-Fri, 10:00 AM - 6:00 PM (IST)</p>
                   </div>
                 </div>
@@ -193,7 +193,7 @@ export default function ContactPage() {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="+91 98765 43210"
+                    placeholder="+91"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all text-sm text-gray-900 placeholder:text-gray-400"
                   />
                 </div>

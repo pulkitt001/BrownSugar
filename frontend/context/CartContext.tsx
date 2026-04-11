@@ -16,6 +16,8 @@ interface CartContextType {
   removeFromCart: (slug: string) => void;
   cartCount: number;
   cartTotal: number;
+  shippingCharge: number;
+  finalTotal: number;
   clearCart: () => void;
 }
 
@@ -85,12 +87,16 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   // Total money remains based on price * quantity
   const cartTotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
+  // 🔹 Calculate shipping dynamically: free above 500, else 40 INR (unless empty)
+  const shippingCharge = (cartTotal > 0 && cartTotal < 500) ? 40 : 0;
+  const finalTotal = cartTotal + shippingCharge;
+
   const clearCart = () => {
     setCartItems([]);
   };
 
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, updateQuantity, removeFromCart, cartCount, cartTotal, clearCart }}>
+    <CartContext.Provider value={{ cartItems, addToCart, updateQuantity, removeFromCart, cartCount, cartTotal, shippingCharge, finalTotal, clearCart }}>
       {children}
     </CartContext.Provider>
   );

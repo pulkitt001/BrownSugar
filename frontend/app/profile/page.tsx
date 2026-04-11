@@ -101,6 +101,27 @@ function ProfileContent() {
     }
   };
 
+  const handleExchangeRequest = async (orderId: string) => {
+    if (!window.confirm("Are you sure you want to request an exchange for this order?")) return;
+
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ 
+          exchange_status: 'requested', 
+          exchange_requested_at: new Date().toISOString() 
+        })
+        .eq('id', orderId);
+
+      if (error) throw error;
+      alert("Exchange request submitted successfully. We will contact you soon.");
+      setOrders(current => current.map(o => o.id === orderId ? { ...o, exchange_status: 'requested' } : o));
+    } catch (err) {
+      console.error("Error requesting exchange:", err);
+      alert("Failed to submit exchange request. Please contact support.");
+    }
+  };
+
   const handleUpdateProfile = async () => {
     setSaving(true);
     try {
@@ -423,9 +444,30 @@ function ProfileContent() {
                               )}
                             </div>
 
+                            {/* EXCHANGE ORDER ACTION (Only allowed for delivered within 3 days) */}
+                            {order.status === 'delivered' && (
+                              <div className="mt-4 pt-6 border-t border-gray-100 flex flex-col items-end gap-2">
+                                {order.exchange_status === 'requested' ? (
+                                    <p className="text-sm font-medium text-amber-600 bg-amber-50 px-4 py-2 rounded-lg">Exchange Requested</p>
+                                ) : order.delivered_at && (new Date().getTime() - new Date(order.delivered_at).getTime() <= 3 * 24 * 60 * 60 * 1000) ? (
+                                    <div className="flex flex-col items-end gap-2">
+                                      <button
+                                        onClick={() => handleExchangeRequest(order.id)}
+                                        className="px-5 py-2.5 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-all shadow-sm"
+                                      >
+                                        Request Exchange
+                                      </button>
+                                      <p className="text-[10px] text-gray-500 italic max-w-sm text-right">Returns are not accepted after delivery. You can request an exchange within 3 days of delivery.</p>
+                                    </div>
+                                ) : (
+                                    <p className="text-[11px] text-gray-500 italic">Exchange window has closed (3 days past delivery). Returns are not accepted.</p>
+                                )}
+                              </div>
+                            )}
+
                             {/* CANCEL ORDER ACTION (Only allowed for pending/processing) */}
                             {(order.status === 'pending' || order.status === 'processing' || order.status === 'paid') && (
-                              <div className="mt-4 pt-6 border-t border-gray-100 flex justify-end">
+                              <div className="mt-4 pt-6 border-t border-gray-100 flex flex-col items-end gap-2">
                                 <button
                                   onClick={() => handleCancelOrder(order.id)}
                                   disabled={cancellingOrderId === order.id}
@@ -437,6 +479,7 @@ function ProfileContent() {
                                     <>Cancel Order</>
                                   )}
                                 </button>
+                                <p className="text-[10px] text-gray-400">Cancellations are only allowed before the order is shipped.</p>
                               </div>
                             )}
 

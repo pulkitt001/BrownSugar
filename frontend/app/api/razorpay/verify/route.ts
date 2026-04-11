@@ -1,8 +1,8 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { createShiprocketOrder } from '@/lib/shiprocket';
 
 export async function POST(request: NextRequest) {
     try {
@@ -11,7 +11,10 @@ export async function POST(request: NextRequest) {
             razorpay_payment_id,
             razorpay_signature,
             amount,
-            currency
+            currency,
+            items,
+            shipping_address,
+            shipping_charges
         } = await request.json();
 
         const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -53,15 +56,10 @@ export async function POST(request: NextRequest) {
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) {
-            // For now, we will allow the payment to verify but NOT save the order code if user is missing,
-            // OR return an error. 
-            // Since the user wants to see orders in /order page, logging in is likely required.
             return NextResponse.json({ error: 'User must be logged in to save order' }, { status: 401 });
         }
 
         // Save Order
-        // Note: amount is passed from frontend. 
-        // We assume it's the same currency unit as what we want to store (likely Rupees if passed from prop).
         const { data, error } = await supabase
             .from('orders')
             .insert([
@@ -72,13 +70,38 @@ export async function POST(request: NextRequest) {
                     status: 'paid',
                     razorpay_order_id: razorpay_order_id,
                     razorpay_payment_id: razorpay_payment_id,
+                    items: items,
+                    shipping_address: shipping_address
                 },
             ])
-            .select();
+            .select()
+            .single();
 
         if (error) {
             console.error('Error saving order:', error);
             return NextResponse.json({ error: error.message }, { status: 500 });
+        }
+
+        // Try Shiprocket Sync
+        try {
+            // Fetch User Profile for Shiprocket Details
+            const { data: profile } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', user.id)
+              .single();
+
+            await createShiprocketOrder(
+              data.id,
+              profile,
+              shipping_address,
+              items,
+              amount,
+              shipping_charges
+            );
+        } catch (shiprocketError) {
+            console.error("Shiprocket integration failed, but order was saved:", shiprocketError);
+            // We don't fail the checkout if Shiprocket fails, just log it. Admin can sync later if needed.
         }
 
         return NextResponse.json({ success: true, order: data });

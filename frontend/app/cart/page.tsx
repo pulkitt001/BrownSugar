@@ -65,13 +65,10 @@ export default function CartPage() {
   const totalSavings = mrpTotal - itemTotal;
   const savingsPercent = Math.round((totalSavings / mrpTotal) * 100);
 
-  // Dynamic Shipping Logic (Admin Config Simulation)
-  const FREE_SHIPPING_THRESHOLD = 999;
-  const SHIPPING_COST = 40;
-  const isFreeShipping = itemTotal >= FREE_SHIPPING_THRESHOLD;
-  const shippingCharge = isFreeShipping || cartItems.length === 0 ? 0 : SHIPPING_COST;
-
-  const grandTotal = itemTotal + shippingCharge;
+  // Dynamic Shipping Logic
+  const { shippingCharge = 0, finalTotal = 0 } = useCart() as any;
+  const isFreeShipping = shippingCharge === 0;
+  const grandTotal = finalTotal;
 
   const handleCheckout = () => {
     if (!user) {
@@ -116,7 +113,7 @@ export default function CartPage() {
             <div className="bg-gray-50 border border-gray-100 p-4 flex items-center gap-3 animate-in fade-in slide-in-from-top-1">
               <Truck size={18} className="text-black" />
               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-600">
-                Add <span className="text-black font-black">₹{FREE_SHIPPING_THRESHOLD - itemTotal}</span> more for <span className="text-green-600">Free Shipping</span>
+                Add <span className="text-black font-black">₹{500 - itemTotal}</span> more for <span className="text-green-600">Free Shipping</span>
               </p>
             </div>
           )}
@@ -135,7 +132,7 @@ export default function CartPage() {
               <div key={item.slug} className="flex gap-6 border-b border-gray-100 pb-8 group">
                 {/* 1. Image */}
                 <Link href={`/product/${item.slug}`} className="relative w-24 h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden block">
-                  <Image src={item.image} alt={item.name} fill className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" />
+                  <Image src={item.image} alt={item.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" />
                 </Link>
 
                 {/* 2. Details */}
@@ -221,7 +218,7 @@ export default function CartPage() {
                 {isFreeShipping ? (
                   <span className="text-[10px] font-black text-green-600">FREE</span>
                 ) : (
-                  <span className="text-[10px] font-black text-black">+₹{SHIPPING_COST}</span>
+                  <span className="text-[10px] font-black text-black">+₹40</span>
                 )}
               </div>
             </div>

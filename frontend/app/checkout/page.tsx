@@ -8,8 +8,7 @@ export default function CheckoutPage() {
   const router = useRouter();
 
   // 🔹 Destructuring cartItems and cartTotal to match your Context
-  // const { cartItems, cartTotal, clearCart } = useCart(); 
-  const { cartItems = [], cartTotal = 0, clearCart } = useCart() as any;
+  const { cartItems = [], cartTotal = 0, shippingCharge = 0, finalTotal = 0, clearCart } = useCart() as any;
 
   const [loading, setLoading] = useState(true);
   const [payLoading, setPayLoading] = useState(false);
@@ -237,8 +236,8 @@ export default function CheckoutPage() {
       const res = await fetch("/api/razorpay/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // 🔹 Ensure cartTotal is passed as a valid number
-        body: JSON.stringify({ amount: Number(cartTotal) }),
+        // 🔹 Pass finalTotal instead of cartTotal
+        body: JSON.stringify({ amount: Number(finalTotal) }),
       });
 
       const orderData = await res.json();
@@ -254,31 +253,41 @@ export default function CheckoutPage() {
         description: "Premium Skincare Purchase",
         order_id: orderData.id,
         handler: async function (response: any) {
-          // 🔹 SUCCESS: Record order in Supabase
-          const { error } = await supabase.from('orders').insert({
-            user_id: user.id,
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            amount: cartTotal,
-            currency: 'INR', // Added currency field
-            status: 'paid',
-            items: cartItems, // Save snapshot of items
-            shipping_address: {
-              line1: selectedAddress?.address || "",
-              city: selectedAddress?.city || "",
-              state: selectedAddress?.state || "",
-              postal_code: selectedAddress?.pincode || "",
-              country: "India"
-            } // Save snapshot of address
-          });
+          // 🔹 SUCCESS: Record order and trigger Shiprocket securely via backend
+          try {
+            const verifyRes = await fetch("/api/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                amount: finalTotal, // Pass finalTotal 
+                shipping_charges: shippingCharge, // Added shipping charges
+                currency: "INR",
+                items: cartItems,
+                shipping_address: {
+                  line1: selectedAddress?.address || "",
+                  city: selectedAddress?.city || "",
+                  state: selectedAddress?.state || "",
+                  postal_code: selectedAddress?.pincode || "",
+                  country: "India",
+                },
+              }),
+            });
 
-          if (!error) {
-            // Clear the cart globally and go to success page
-            if (clearCart) clearCart();
-            router.push('/orders?success=true');
-          } else {
-            console.error("Database Error:", error.message);
-            alert("Payment recorded, but failed to update order history: " + error.message);
+            const verifyData = await verifyRes.json();
+
+            if (verifyRes.ok && verifyData.success) {
+              if (clearCart) clearCart();
+              router.push('/orders?success=true');
+            } else {
+              console.error("Backend Error:", verifyData.error);
+              alert("Payment successful but failed to save order: " + verifyData.error);
+            }
+          } catch (error: any) {
+            console.error("API Error:", error.message);
+            alert("Payment recorded, but failed to reach backend API: " + error.message);
           }
         },
         prefill: {
@@ -513,7 +522,7 @@ export default function CheckoutPage() {
                     <span className="font-black uppercase tracking-[0.2em] text-[12px] flex items-center gap-3">
                       AUTHORIZE PAYMENT 
                       <span className="text-zinc-400">|</span> 
-                      ₹{cartTotal}
+                      ₹{finalTotal}
                     </span>
                   )}
                 </div>
@@ -582,12 +591,14 @@ export default function CheckoutPage() {
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span className="text-green-600 font-black">COMPLIMENTARY</span>
+                <span className={shippingCharge === 0 ? "text-green-600 font-black" : "text-zinc-900"}>
+                  {shippingCharge === 0 ? "COMPLIMENTARY" : `₹${shippingCharge}`}
+                </span>
               </div>
 
               <div className="flex justify-between text-sm md:text-base font-black uppercase tracking-tighter text-black pt-6 mt-4 border-t border-zinc-200">
                 <span>Total Due</span>
-                <span>₹{cartTotal}</span>
+                <span>₹{finalTotal}</span>
               </div>
             </div>
           </div>

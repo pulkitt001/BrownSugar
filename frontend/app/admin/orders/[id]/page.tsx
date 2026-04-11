@@ -2,26 +2,29 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, Package, User, MapPin, CreditCard } from 'lucide-react';
+import { ArrowLeft, Package, User, MapPin, CreditCard, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import Image from 'next/image';
 
 interface OrderDetail {
-    id: string; // The order ID from URL might be string
+    id: string;
     created_at: string;
     amount: number;
     status: string;
     payment_status: string;
-    items: any; // JSONB
-    shipping_address: any; // JSONB
+    items: any;
+    shipping_address: any;
     user_id: string;
+    delivered_at?: string;
+    exchange_status?: string;
+    exchange_requested_at?: string;
 }
 
 interface UserProfile {
     full_name: string;
     email: string;
-    mobile_number: string; // Changed from phone_number
+    mobile_number: string;
 }
 
 export default function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -55,7 +58,7 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
             if (orderData.user_id) {
                 const { data: userData, error: userError } = await supabase
                     .from('profiles')
-                    .select('full_name, email, mobile_number') // Changed from phone_number
+                    .select('full_name, email, mobile_number')
                     .eq('id', orderData.user_id)
                     .single();
 
@@ -70,12 +73,17 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
 
     const updateStatus = async (newStatus: string) => {
         try {
+            const updates: any = { status: newStatus };
+            if (newStatus === 'delivered') {
+                updates.delivered_at = new Date().toISOString();
+            }
+
             const { error } = await supabase
                 .from('orders')
-                .update({ status: newStatus })
+                .update(updates)
                 .eq('id', orderId);
             if (error) throw error;
-            setOrder((prev: any) => prev ? { ...prev, status: newStatus } : null);
+            setOrder((prev: any) => prev ? { ...prev, ...updates } : null);
         } catch (error) {
             console.error('Error updating status:', error);
             alert('Failed to update status');
@@ -97,9 +105,20 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
         address = typeof order.shipping_address === 'string' ? JSON.parse(order.shipping_address) : order.shipping_address;
     } catch (e) { console.error("Error parsing address", e); }
 
-
     return (
         <div className="max-w-5xl mx-auto space-y-6 pb-10">
+            {order.exchange_status === 'requested' && (
+                <div className="bg-amber-50 border-l-4 border-amber-500 p-4 mb-4 rounded-r-md flex items-start gap-3">
+                    <RefreshCw className="text-amber-500 w-5 h-5 mt-0.5" />
+                    <div>
+                        <h3 className="text-amber-800 font-bold">Exchange Requested</h3>
+                        <p className="text-amber-700 text-sm mt-1">
+                            The customer has requested an exchange for this order on {order.exchange_requested_at ? format(new Date(order.exchange_requested_at), 'MMM dd, yyyy') : 'Recently'}.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
                 <div className="flex items-center space-x-4">
                     <Link href="/admin/orders" className="text-gray-500 hover:text-gray-700">
