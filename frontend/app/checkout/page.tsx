@@ -272,12 +272,23 @@ export default function CheckoutPage() {
     }
 
     try {
-      // 1. Create order on your backend API
+      // 1. Create order on your backend API and save it as a PENDING order locally
       const res = await fetch("/api/razorpay/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // 🔹 Pass finalTotal instead of cartTotal
-        body: JSON.stringify({ amount: Number(finalTotal) }),
+        body: JSON.stringify({ 
+            amount: Number(finalTotal),
+            shipping_charges: shippingCharge, 
+            currency: "INR",
+            items: cartItems,
+            shipping_address: {
+                line1: selectedAddress?.address || "",
+                city: selectedAddress?.city || "",
+                state: selectedAddress?.state || "",
+                postal_code: selectedAddress?.pincode || "",
+                country: "India",
+            }
+        }),
       });
 
       const orderData = await res.json();

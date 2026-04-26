@@ -19,18 +19,27 @@ export async function POST(request: NextRequest) {
 
         const keySecret = process.env.RAZORPAY_KEY_SECRET;
         if (!keySecret) {
+            console.error("[Razorpay Verify Diagnostic] CRITICAL ERROR: process.env.RAZORPAY_KEY_SECRET is completely missing!");
             return NextResponse.json({ error: 'Razorpay secret not configured' }, { status: 500 });
         }
 
+        // Safe mask logging to check if test vs live secret is loaded
+        const maskedSecret = keySecret.substring(0, 4) + '***' + keySecret.substring(keySecret.length - 4);
+        console.log(`[Razorpay Verify Diagnostic] Executing verification using Secret ending in: ${maskedSecret}`);
+
         // Verify Signature
-        const body = razorpay_order_id + "|" + razorpay_payment_id;
+        const bodyStr = razorpay_order_id + "|" + razorpay_payment_id;
         const expectedSignature = crypto
             .createHmac('sha256', keySecret)
-            .update(body.toString())
+            .update(bodyStr.toString())
             .digest('hex');
 
+        console.log("[Razorpay Verify Diagnostic] Generated Signature:", expectedSignature);
+        console.log("[Razorpay Verify Diagnostic] Received Signature:", razorpay_signature);
+
         if (expectedSignature !== razorpay_signature) {
-            return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
+            console.error(`[Razorpay Verify Diagnostic] SIGNATURE MISMATCH! The provided secret (${maskedSecret}) did not generate a matching signature. Ensure LIVE secrets are in use if testing LIVE.`);
+            return NextResponse.json({ error: 'Invalid signature - Keys mismatched or corrupt' }, { status: 400 });
         }
 
         // Get User
@@ -40,14 +49,17 @@ export async function POST(request: NextRequest) {
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
             {
                 cookies: {
-                    get(name: string) {
-                        return cookieStore.get(name)?.value
+                    getAll() {
+                        return cookieStore.getAll()
                     },
-                    set(name: string, value: string, options: CookieOptions) {
-                        cookieStore.set({ name, value, ...options })
-                    },
-                    remove(name: string, options: CookieOptions) {
-                        cookieStore.set({ name, value: '', ...options })
+                    setAll(cookiesToSet) {
+                        try {
+                            cookiesToSet.forEach(({ name, value, options }) =>
+                                cookieStore.set(name, value, options)
+                            )
+                        } catch {
+                            // Ignored 
+                        }
                     },
                 },
             }
@@ -59,11 +71,39 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'User must be logged in to save order' }, { status: 401 });
         }
 
-        // Save Order
-        const { data, error } = await supabase
+        // Check if an order already exists for this razorpay_order_id
+        const { data: existingOrder } = await supabase
             .from('orders')
-            .insert([
-                {
+            .select('id, status')
+            .eq('razorpay_order_id', razorpay_order_id)
+            .single();
+
+        let orderData;
+
+        if (existingOrder) {
+            // Update the pending order to paid
+            console.log(`[Razorpay Verify] Upgrading existing pending order ${existingOrder.id} to paid`);
+            const { data, error } = await supabase
+                .from('orders')
+                .update({
+                    status: 'paid',
+                    razorpay_payment_id: razorpay_payment_id
+                })
+                .eq('id', existingOrder.id)
+                .select()
+                .single();
+
+            if (error) {
+                console.error('Error updating existing order:', error);
+                return NextResponse.json({ error: error.message }, { status: 500 });
+            }
+            orderData = data;
+        } else {
+            // Save from scratch if pre-save missed it
+            console.log(`[Razorpay Verify] No pending order found. Inserting new order.`);
+            const { data, error } = await supabase
+                .from('orders')
+                .insert([{
                     user_id: user.id,
                     amount: amount,
                     currency: currency,
@@ -72,14 +112,15 @@ export async function POST(request: NextRequest) {
                     razorpay_payment_id: razorpay_payment_id,
                     items: items,
                     shipping_address: shipping_address
-                },
-            ])
-            .select()
-            .single();
+                }])
+                .select()
+                .single();
 
-        if (error) {
-            console.error('Error saving order:', error);
-            return NextResponse.json({ error: error.message }, { status: 500 });
+            if (error) {
+                console.error('Error forcefully inserting order:', error);
+                return NextResponse.json({ error: error.message }, { status: 500 });
+            }
+            orderData = data;
         }
 
         // Try Shiprocket Sync
@@ -92,7 +133,7 @@ export async function POST(request: NextRequest) {
               .single();
 
             await createShiprocketOrder(
-              data.id,
+              orderData.id,
               profile,
               shipping_address,
               items,
@@ -104,7 +145,7 @@ export async function POST(request: NextRequest) {
             // We don't fail the checkout if Shiprocket fails, just log it. Admin can sync later if needed.
         }
 
-        return NextResponse.json({ success: true, order: data });
+        return NextResponse.json({ success: true, order: orderData });
 
     } catch (error: any) {
         console.error('Error verifying payment:', error);
