@@ -3,6 +3,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
+import PaymentModeBadge from '@/components/PaymentModeBadge';
 import { Clock, Package, CheckCircle2, ChevronDown, ChevronUp, Truck, AlertCircle, Loader2 } from 'lucide-react';
 
 function OrderContent() {
@@ -93,9 +94,9 @@ function OrderContent() {
     try {
       const { error } = await supabase
         .from('orders')
-        .update({ 
-          exchange_status: 'requested', 
-          exchange_requested_at: new Date().toISOString() 
+        .update({
+          exchange_status: 'requested',
+          exchange_requested_at: new Date().toISOString()
         })
         .eq('id', orderId);
 
@@ -184,6 +185,9 @@ function OrderContent() {
                       <p className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1">Order Total</p>
                       <p className="font-black text-gray-900 text-lg sm:text-xl leading-none">₹{order.amount}</p>
                     </div>
+                    <div className="text-left sm:text-right mt-1">
+                      <PaymentModeBadge paymentId={order.razorpay_payment_id} />
+                    </div>
                   </div>
                 </div>
 
@@ -211,7 +215,10 @@ function OrderContent() {
 
                       <div className="min-w-0">
                         <p className="font-bold text-gray-900 capitalize text-sm">{order.status || 'Processing'}</p>
-                        <p className="text-xs text-gray-500 mt-1 truncate">Payment ID: <span className="font-mono text-gray-700">{order.razorpay_payment_id || 'N/A'}</span></p>
+                        <div className="text-xs text-gray-500 mt-1.5 space-y-0.5">
+                          <p className="truncate">Order ID: <span className="font-mono text-gray-700 bg-gray-50 px-1 rounded border border-gray-100">{order.razorpay_order_id || 'N/A'}</span></p>
+                          <p className="truncate">Payment ID: <span className="font-mono text-gray-700 bg-gray-50 px-1 rounded border border-gray-100">{order.razorpay_payment_id || 'N/A'}</span></p>
+                        </div>
                       </div>
                     </div>
 
@@ -323,19 +330,19 @@ function OrderContent() {
                       {order.status === 'delivered' && (
                         <div className="mt-4 pt-6 border-t border-gray-100 flex flex-col items-end gap-2">
                           {order.exchange_status === 'requested' ? (
-                              <p className="text-sm font-medium text-amber-600 bg-amber-50 px-4 py-2 rounded-lg">Exchange Requested</p>
+                            <p className="text-sm font-medium text-amber-600 bg-amber-50 px-4 py-2 rounded-lg">Exchange Requested</p>
                           ) : order.delivered_at && (new Date().getTime() - new Date(order.delivered_at).getTime() <= 3 * 24 * 60 * 60 * 1000) ? (
-                              <div className="flex flex-col items-end gap-2">
-                                <button
-                                  onClick={() => handleExchangeRequest(order.id)}
-                                  className="px-5 py-2.5 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-all shadow-sm"
-                                >
-                                  Request Exchange
-                                </button>
-                                <p className="text-[10px] text-gray-500 italic max-w-sm text-right">Returns are not accepted after delivery. You can request an exchange within 3 days of delivery.</p>
-                              </div>
+                            <div className="flex flex-col items-end gap-2">
+                              <button
+                                onClick={() => handleExchangeRequest(order.id)}
+                                className="px-5 py-2.5 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-all shadow-sm"
+                              >
+                                Request Exchange
+                              </button>
+                              <p className="text-[10px] text-gray-500 italic max-w-sm text-right">Returns are not accepted after delivery. You can request an exchange within 3 days of delivery.</p>
+                            </div>
                           ) : (
-                              <p className="text-[11px] text-gray-500 italic">Exchange window has closed (3 days past delivery). Returns are not accepted.</p>
+                            <p className="text-[11px] text-gray-500 italic">Exchange window has closed (3 days past delivery). Returns are not accepted.</p>
                           )}
                         </div>
                       )}

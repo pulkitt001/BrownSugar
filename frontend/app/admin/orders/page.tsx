@@ -14,6 +14,8 @@ interface Order {
     payment_status: string;
     user_id: string;
     items: any[];
+    razorpay_order_id?: string;
+    razorpay_payment_id?: string;
 }
 
 export default function OrdersManagement() {
@@ -84,7 +86,13 @@ export default function OrdersManagement() {
                             ) : (
                                 orders.map((order) => (
                                     <tr key={order.id} className="hover:bg-gray-50 transition-colors">
-                                        <td className="px-6 py-4 font-medium text-gray-900">#{order.id}</td>
+                                        <td className="px-6 py-4 font-medium text-gray-900">
+                                            #{order.id.slice(0, 8).toUpperCase()}...
+                                            <div className="mt-1 text-[9px] font-mono text-gray-400 group">
+                                                 Order: {order.razorpay_order_id || 'Pending'}<br/>
+                                                 Pay: {order.razorpay_payment_id || 'Pending'}
+                                            </div>
+                                        </td>
                                         <td className="px-6 py-4 text-gray-600">
                                             {format(new Date(order.created_at), 'MMM dd, yyyy')}
                                             <br />
@@ -108,9 +116,14 @@ export default function OrdersManagement() {
                                             </select>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className={`px-2 py-1 rounded text-xs font-medium ${order.payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                                            <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                                                 order.razorpay_payment_id === 'COD' 
+                                                 ? 'bg-amber-100 text-amber-800 border border-amber-200' 
+                                                 : order.razorpay_payment_id?.startsWith('pay_') 
+                                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                                    : 'bg-gray-100 text-gray-600 border border-gray-200'
                                                 }`}>
-                                                {order.payment_status}
+                                                {order.razorpay_payment_id === 'COD' ? 'Cash on Delivery' : order.razorpay_payment_id?.startsWith('pay_') ? 'Prepaid Online' : 'Pending'}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 font-medium text-gray-900">₹{order.amount}</td>

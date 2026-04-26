@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import Image from 'next/image';
 
+import PaymentModeBadge from '@/components/PaymentModeBadge';
+
 interface OrderDetail {
     id: string;
     created_at: string;
@@ -19,6 +21,8 @@ interface OrderDetail {
     delivered_at?: string;
     exchange_status?: string;
     exchange_requested_at?: string;
+    razorpay_order_id?: string;
+    razorpay_payment_id?: string;
 }
 
 interface UserProfile {
@@ -239,14 +243,26 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
                     <div className="bg-white rounded-xl shadow-sm p-6">
                         <h2 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
                             <CreditCard className="w-5 h-5 mr-2 text-amber-900" />
-                            Payment Info
+                            Payment Method
                         </h2>
-                        <div className="flex justify-between items-center">
-                            <span className="text-sm text-gray-500">Status</span>
-                            <span className={`px-2 py-1 rounded text-xs font-medium ${order.payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                                }`}>
-                                {(order.payment_status || 'unknown').toUpperCase()}
-                            </span>
+                        <div className="flex justify-between items-center pb-4 border-b border-gray-100">
+                            <span className="text-sm font-semibold text-gray-500 uppercase tracking-widest">Mode</span>
+                            <PaymentModeBadge paymentId={order.razorpay_payment_id} />
+                        </div>
+                        
+                        <div className="mt-4 space-y-3">
+                             <div>
+                                 <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-0.5">Razorpay Order ID</p>
+                                 <p className="text-xs font-mono text-gray-800 bg-gray-50 p-1.5 rounded border border-gray-100 select-all">
+                                      {order.razorpay_order_id || 'N/A'}
+                                 </p>
+                             </div>
+                             <div>
+                                 <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-0.5">Razorpay Payment ID</p>
+                                 <p className="text-xs font-mono text-gray-800 bg-gray-50 p-1.5 rounded border border-gray-100 select-all">
+                                      {order.razorpay_payment_id || 'N/A'}
+                                 </p>
+                             </div>
                         </div>
                     </div>
                 </div>
