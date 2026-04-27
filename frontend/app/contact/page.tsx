@@ -95,7 +95,7 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-900 mb-1">Call Us (Retail Only)</p>
-                    <a href="tel:+91" className="text-sm text-gray-600 hover:text-[#fb6900] transition-colors">+91 98765 43210</a>
+                    <a href="tel:+91" className="text-sm text-gray-600 hover:text-[#fb6900] transition-colors">+91 7017100603</a>
                     <p className="text-xs text-gray-400 mt-1">Mon-Fri, 10:00 AM - 6:00 PM (IST)</p>
                   </div>
                 </div>
