@@ -4,8 +4,16 @@ import React, { useState } from 'react';
 export default function FAQPage() {
   const [open, setOpen] = useState<number | null>(null);
   const faqs = [
-    { q: "Is the Hydra Boost kit safe for daily use?", a: "No, our kits are high-potency professional treatments. We recommend use once every 15 days." },
-    { q: "Do products contain parabens?", a: "Brownsugar kits are formulated without parabens, sulfates, or artificial fragrances." }
+    { q: "How often should I use the facial kit?", a: "For best results, it is recommended to use the facial kit once every 2–3 weeks." },
+    { q: "Can I use this facial kit on sensitive skin?", a: "Since it is dermatologically tested, it is generally safe for sensitive skin. However, we recommend doing a patch test before full application." },
+    { q: "Is this facial kit suitable for all skin types?", a: "Yes, the Brownsugar Facial Kit is formulated to suit all skin types, including dry, oily, combination, and sensitive skin." },
+    { q: "Does it contain harmful chemicals?", a: "At Brownsugar, we are committed to using only skin-friendly ingredients in all our formulations. Every product is dermatologically approved to ensure safety and effectiveness. We also follow a strict quality practice where each batch is personally tested by our team before it is introduced in the market or listed on our website, so you can trust what you’re putting on your skin." },
+    { q: "Can it be used on acne-prone skin?", a: "Brownsugar offers specific products specially formulated for acne-prone skin. Only those targeted products are recommended for this skin type. Other products in the range may not be suitable for extremely acne-prone or sensitive skin. For such concerns, we have developed gel-based formulations with very mild, skin-friendly ingredients to ensure gentle care." },
+    { q: "Do I need professional help to use this kit?", a: "No, the kit is easy to use at home with step-by-step instructions included. Now “Be your own Glow Expert” with brownsugar at home" },
+    { q: "Can I use makeup after using the facial kit?", a: "Yes, you can apply makeup after the facial, but it is best to let your skin breathe for a few hours for maximum benefit." },
+    { q: "Can men use this facial kit?", a: "Yes, the facial kit is suitable for both men and women." },
+    { q: "Will it help with dull and tired skin?", a: "Yes, the facial kit is designed to revive dull skin and restore a healthy glow." },
+    { q: "Does Brownsugar Products are Cruelty Free ?", a: "Yes, the Brownsugar products are cruelty-free. It's explicitly listed as one of the material features, meaning no animal testing was involved in the development or manufacturing of this product. This makes it a compassionate choice for those who prefer ethical skincare products alongside effective de-tanning benefits." }
   ];
 
   return (

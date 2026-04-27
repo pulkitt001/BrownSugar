@@ -18,33 +18,33 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
     {
       src: "/BS_assets/v1.mp4",
       label: "Clinical",
-      title: "From kitchen ritual to clinical-grade care",
+      title: "From Proven Molecules to Visible Results.",
       description:
-        "Brown Sugar started as a family recipe, refined with dermatologists to bring slow beauty rituals into your everyday routine.",
+        "Clinically tested formulations designed for real, visible skin results.",
     },
     {
       src: "/Amez/HBF_vdo.mp4",
       label: "Clinical",
-      title: "From kitchen ritual to clinical-grade care",
+      title: "From Dermatological Testing to Visible Result.",
       description:
-        "Brown Sugar started as a family recipe, refined with dermatologists to bring slow beauty rituals into your everyday routine.",
+        "Backed by careful testing to ensure performance beyond the surface.",
     },
     {
       src: "/Amez/KFK_vdo.mp4",
       label: "Texture",
-      title: "Real skin. Real textures. Real results.",
+      title: "Where Every Texture Tells a Story.",
       description:
-        "We formulate for acne, pigmentation, and sensitivity with actives that respect your barrier — no filters, no unrealistic promises.",
+        " From the first touch to final glow, every step is made to elevate your skin.",
     },
     {
       src: "/Amez/SVC_vdo.mp4",
       label: "Science",
-      title: "Ingredients you can actually pronounce",
+      title: "Real skin. Real care. Real results.",
       description:
-        "Each formula balances science-backed actives with nourishing botanicals, so your skin gets the best of both worlds.",
+        "We formulate for concerns like acne, dullness, and sensitivity with actives that respect your skin barrier — no filters, no unrealistic promises.",
     }
   ];
-  
+
 
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -58,12 +58,12 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
       const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
       setCanScrollLeft(scrollLeft > 0);
       setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
-      
+
       const maxScroll = scrollWidth - clientWidth;
       const progress = maxScroll > 0 ? scrollLeft / maxScroll : 0;
       setScrollProgress(progress);
     }
-    
+
     // Concerns Slider
     if (concernsScrollRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = concernsScrollRef.current;
@@ -79,11 +79,11 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
     checkScroll();
     const bRef = scrollRef.current;
     const cRef = concernsScrollRef.current;
-    
+
     bRef?.addEventListener("scroll", checkScroll);
     cRef?.addEventListener("scroll", checkScroll);
     window.addEventListener("resize", checkScroll);
-    
+
     return () => {
       bRef?.removeEventListener("scroll", checkScroll);
       cRef?.removeEventListener("scroll", checkScroll);
@@ -162,11 +162,11 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
         {/* PROGRESS BAR INDICATOR (Custom animated slider indicator) */}
         <div className="max-w-[200px] mx-auto mt-6 md:mt-8">
           <div className="h-[2px] w-full bg-gray-200 relative overflow-hidden">
-             {/* Use absolute positioning to move a fixed-width indicator along the track, similar to BeMinimalist */}
-             <div 
-                className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"
-                style={{ transform: `translateX(${scrollProgress * (100 / 0.3 - 100)}%)` }}
-             />
+            {/* Use absolute positioning to move a fixed-width indicator along the track, similar to BeMinimalist */}
+            <div
+              className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"
+              style={{ transform: `translateX(${scrollProgress * (100 / 0.3 - 100)}%)` }}
+            />
           </div>
         </div>
 
@@ -188,61 +188,61 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
         </h2>
 
         {concernsLoading ? (
-            <div className="flex justify-center py-10">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-black"></div>
-            </div>
+          <div className="flex justify-center py-10">
+            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-black"></div>
+          </div>
         ) : concerns.length === 0 ? (
-             <div className="text-center py-10 text-gray-400">
-                No concerns available at the moment.
-             </div>
+          <div className="text-center py-10 text-gray-400">
+            No concerns available at the moment.
+          </div>
         ) : (
-            <>
-              <div 
-                ref={concernsScrollRef}
-                className="flex flex-nowrap md:justify-center gap-4 md:gap-6 overflow-x-auto md:overflow-hidden scrollbar-hide snap-x md:snap-none snap-mandatory pb-6 px-1"
-              >
-                  {concerns.map((concern) => (
-                      <Link 
-                          key={concern.id} 
-                          href={`/shop?concern_id=${concern.id}&concern_name=${encodeURIComponent(concern.name)}`}
-                          className="
+          <>
+            <div
+              ref={concernsScrollRef}
+              className="flex flex-nowrap md:justify-center gap-4 md:gap-6 overflow-x-auto md:overflow-hidden scrollbar-hide snap-x md:snap-none snap-mandatory pb-6 px-1"
+            >
+              {concerns.map((concern) => (
+                <Link
+                  key={concern.id}
+                  href={`/shop?concern_id=${concern.id}&concern_name=${encodeURIComponent(concern.name)}`}
+                  className="
                               group flex flex-col items-center justify-center
                               min-w-[calc(50%-8px)] 
                               md:min-w-[calc(33.3333%-16px)] 
                               lg:min-w-[calc(25%-18px)] 
                               snap-start
                           "
-                      >
-                          <div className="w-[85%] md:w-[80%] aspect-square relative bg-transparent overflow-hidden mb-4">
-                              {concern.image_url ? (
-                                  <img 
-                                      src={concern.image_url} 
-                                      alt={concern.name}
-                                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700 ease-in-out" 
-                                  />
-                              ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-gray-300">
-                                      No Image
-                                  </div>
-                              )}
-                          </div>
-                          <p className="text-sm font-medium text-center text-gray-800 group-hover:underline underline-offset-4 decoration-1">
-                              {concern.name}
-                          </p>
-                      </Link>
-                  ))}
-              </div>
+                >
+                  <div className="w-[85%] md:w-[80%] aspect-square relative bg-transparent overflow-hidden mb-4">
+                    {concern.image_url ? (
+                      <img
+                        src={concern.image_url}
+                        alt={concern.name}
+                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700 ease-in-out"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-300">
+                        No Image
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-sm font-medium text-center text-gray-800 group-hover:underline underline-offset-4 decoration-1">
+                    {concern.name}
+                  </p>
+                </Link>
+              ))}
+            </div>
 
-              {/* PROGRESS BAR INDICATOR FOR CONCERNS */}
-              <div className="max-w-[200px] mx-auto mt-2 md:mt-4 md:hidden">
-                <div className="h-[2px] w-full bg-gray-200 relative overflow-hidden">
-                   <div 
-                      className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"
-                      style={{ transform: `translateX(${concernsScrollProgress * (100 / 0.3 - 100)}%)` }}
-                   />
-                </div>
+            {/* PROGRESS BAR INDICATOR FOR CONCERNS */}
+            <div className="max-w-[200px] mx-auto mt-2 md:mt-4 md:hidden">
+              <div className="h-[2px] w-full bg-gray-200 relative overflow-hidden">
+                <div
+                  className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"
+                  style={{ transform: `translateX(${concernsScrollProgress * (100 / 0.3 - 100)}%)` }}
+                />
               </div>
-            </>
+            </div>
+          </>
         )}
       </section>
 
