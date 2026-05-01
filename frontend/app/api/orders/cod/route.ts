@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
                 .eq('id', user.id)
                 .single();
 
-            await createShiprocketOrder(
+            const shiprocketResponse = await createShiprocketOrder(
                 data.id,
                 profile,
                 shipping_address,
@@ -83,8 +83,19 @@ export async function POST(request: NextRequest) {
                 shipping_charges,
                 'COD'
             );
+
+            // If Shiprocket succeeded, save the IDs to Supabase
+            if (shiprocketResponse && shiprocketResponse.order_id) {
+                await supabase
+                    .from('orders')
+                    .update({
+                        shiprocket_order_id: String(shiprocketResponse.order_id),
+                        shiprocket_shipment_id: String(shiprocketResponse.shipment_id)
+                    })
+                    .eq('id', data.id);
+            }
         } catch (shiprocketError) {
-            console.error("Shiprocket integration failed, but order was saved:", shiprocketError);
+            console.error("Shiprocket integration failed, but order was saved. Error:", shiprocketError);
         }
 
         return NextResponse.json({ success: true, order: data });

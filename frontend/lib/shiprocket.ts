@@ -37,14 +37,17 @@ export async function createShiprocketOrder(
 
     // Map ordered items to Shiprocket format
     const orderItems = items.map(item => ({
-      name: item.name,
-      sku: item.id || 'SKU-UNKNOWN',
-      units: item.quantity,
-      selling_price: item.price,
+      name: item.name ? item.name.substring(0, 100) : 'Item',
+      sku: (item.id || 'SKU-UNKNOWN').toString().substring(0, 50),
+      units: Number(item.quantity) || 1,
+      selling_price: Number(item.price) || 0,
       discount: 0,
       tax: 0,
       hsn: ''
     }));
+
+    // Shiprocket strictly requires sub_total = sum of (selling_price * units)
+    const calculatedSubTotal = orderItems.reduce((sum, item) => sum + (item.selling_price * item.units), 0);
 
     // Split name properly or provide defaults
     const fullName = userProfile?.full_name || 'Guest User';
@@ -55,17 +58,17 @@ export async function createShiprocketOrder(
     const payload = {
       order_id: dbOrderId.toString(),
       order_date: format(new Date(), 'yyyy-MM-dd HH:mm'),
-      pickup_location: "Primary", // Ensure this matches your Shiprocket pickup location name if you have one, or comment out. Most accounts default to primary.
-      billing_customer_name: firstName,
-      billing_last_name: lastName,
-      billing_address: shippingAddress?.line1 || 'Address Line 1',
-      billing_address_2: shippingAddress?.line2 || '',
-      billing_city: shippingAddress?.city || 'City',
-      billing_pincode: shippingAddress?.postal_code || '110001',
-      billing_state: shippingAddress?.state || 'State',
+      // pickup_location removed to default to primary
+      billing_customer_name: firstName || 'Customer',
+      billing_last_name: lastName || 'Name',
+      billing_address: shippingAddress?.line1?.substring(0, 150) || 'Complete Address Not Provided',
+      billing_address_2: shippingAddress?.line2?.substring(0, 150) || '',
+      billing_city: shippingAddress?.city || 'Delhi',
+      billing_pincode: shippingAddress?.postal_code?.toString().replace(/\D/g, '') || '110001',
+      billing_state: shippingAddress?.state || 'Delhi',
       billing_country: shippingAddress?.country || 'India',
-      billing_email: userProfile?.email || 'customer@example.com',
-      billing_phone: userProfile?.mobile_number || '9999999999',
+      billing_email: userProfile?.email || 'customer@brownsugarcosmetics.com',
+      billing_phone: (shippingAddress?.phone || userProfile?.mobile_number)?.toString().replace(/\D/g, '') || '9999999999',
       shipping_is_billing: true,
       order_items: orderItems,
       payment_method: paymentMethod,
@@ -73,14 +76,14 @@ export async function createShiprocketOrder(
       giftwrap_charges: 0,
       transaction_charges: 0,
       total_discount: 0,
-      sub_total: totalAmount,
+      sub_total: calculatedSubTotal, // Use calculated subtotal, NOT totalAmount which includes shipping
       length: 10,
       breadth: 10,
       height: 10,
       weight: 0.5 // Default half kg
     };
 
-    const response = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/ad-hoc', {
+    const response = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/adhoc', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -91,13 +94,15 @@ export async function createShiprocketOrder(
 
     if (!response.ok) {
       const errorData = await response.json();
-      console.error("Shiprocket Create Order Error Payload:", errorData);
-      throw new Error(`Shiprocket create order failed: ${JSON.stringify(errorData)}`);
+      console.error("❌ Shiprocket Create Order API Error:", JSON.stringify(errorData, null, 2));
+      throw new Error(`Shiprocket create order failed: ${errorData.message || JSON.stringify(errorData)}`);
     }
 
-    return await response.json();
+    const responseData = await response.json();
+    console.log("✅ Shiprocket Order Created Successfully:", responseData);
+    return responseData;
   } catch (error) {
-    console.error("Error creating Shiprocket order:", error);
+    console.error("🚨 Error in createShiprocketOrder:", error);
     throw error;
   }
 }

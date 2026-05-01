@@ -132,16 +132,28 @@ export async function POST(request: NextRequest) {
               .eq('id', user.id)
               .single();
 
-            await createShiprocketOrder(
+            const shiprocketResponse = await createShiprocketOrder(
               orderData.id,
               profile,
               shipping_address,
               items,
               amount,
-              shipping_charges
+              shipping_charges,
+              'Prepaid'
             );
+
+            // If Shiprocket succeeded, save the IDs to Supabase
+            if (shiprocketResponse && shiprocketResponse.order_id) {
+                await supabase
+                    .from('orders')
+                    .update({
+                        shiprocket_order_id: String(shiprocketResponse.order_id),
+                        shiprocket_shipment_id: String(shiprocketResponse.shipment_id)
+                    })
+                    .eq('id', orderData.id);
+            }
         } catch (shiprocketError) {
-            console.error("Shiprocket integration failed, but order was saved:", shiprocketError);
+            console.error("Shiprocket integration failed, but order was saved. Error:", shiprocketError);
             // We don't fail the checkout if Shiprocket fails, just log it. Admin can sync later if needed.
         }
 

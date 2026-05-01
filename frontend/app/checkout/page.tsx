@@ -241,6 +241,7 @@ export default function CheckoutPage() {
               state: selectedAddress?.state || "",
               postal_code: selectedAddress?.pincode || "",
               country: "India",
+              phone: selectedAddress?.mobile_number || "",
             },
           }),
         });
@@ -287,6 +288,7 @@ export default function CheckoutPage() {
                 state: selectedAddress?.state || "",
                 postal_code: selectedAddress?.pincode || "",
                 country: "India",
+                phone: selectedAddress?.mobile_number || "",
             }
         }),
       });
@@ -323,6 +325,7 @@ export default function CheckoutPage() {
                   state: selectedAddress?.state || "",
                   postal_code: selectedAddress?.pincode || "",
                   country: "India",
+                  phone: selectedAddress?.mobile_number || "",
                 },
               }),
             });
