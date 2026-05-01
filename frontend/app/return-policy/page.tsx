@@ -126,7 +126,7 @@ export default function ReturnPolicyPage() {
                 <div>
                   <h3 className="text-sm font-black uppercase tracking-widest text-black mb-3 flex items-center gap-2"><Mail size={16} /> Reporting the Issue</h3>
                   <p className="text-sm leading-relaxed mb-4">
-                    In case you have received a wrong, damaged or expired product, please send us an email at <a href="mailto:help@beBrownsugar.co" className="text-black font-semibold hover:underline">help@beBrownsugar.co</a> or contact us at <strong>7017100603</strong> requesting return/replacement, along with relevant documentary proof such as pictures and relevant emails, within <strong>7 (seven) days</strong> from the date of delivery.
+                    In case you have received a wrong, damaged or expired product, please send us an email at <a href="mailto:graceacsometics@gmail.com" className="text-black font-semibold hover:underline">graceacsometics@gmail.com</a> or contact us at <strong>7017100603</strong> requesting return/replacement, along with relevant documentary proof such as pictures and relevant emails, within <strong>7 (seven) days</strong> from the date of delivery.
                   </p>
                   <div className="p-4 bg-red-50/50 border border-red-100 rounded-sm">
                     <p className="text-xs text-red-800 leading-relaxed font-semibold">

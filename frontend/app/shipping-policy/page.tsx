@@ -126,7 +126,7 @@ export default function ShippingPolicyPage() {
                 <div>
                   <h3 className="text-sm font-black uppercase tracking-widest text-black mb-3 flex items-center gap-2"><Phone size={16} /> Delivery Issues</h3>
                   <p className="text-sm leading-relaxed mb-4">
-                    If you haven't received your order within 10 days, contact us at <a href="mailto:help@beBrownsugar.co" className="text-black font-semibold hover:underline">help@beBrownsugar.co</a> or <strong>+91 7017100603</strong>.
+                    If you haven't received your order within 10 days, contact us at <a href="mailto:graceacsometics@gmail.com" className="text-black font-semibold hover:underline">graceacsometics@gmail.com</a> or <strong>+91 7017100603</strong>.
                   </p>
                 </div>
                 <div>
@@ -152,7 +152,7 @@ export default function ShippingPolicyPage() {
                 <UsageCard
                   icon={<Package size={20} />}
                   title="Damaged / Different Products"
-                  desc="If you receive a damaged or incorrect product, contact us at help@beBrownsugar.co or +91 9772346555; refer to our Return Policy. Delivery partners will not be able to assist in such cases."
+                  desc="If you receive a damaged or incorrect product, contact us at graceacsometics@gmail.com or +91 7017100603; refer to our Return Policy. Delivery partners will not be able to assist in such cases."
                 />
               </div>
             </section>
@@ -217,9 +217,9 @@ export default function ShippingPolicyPage() {
               <p className="text-zinc-600 leading-7">
                 For shipping queries or concerns, you can contact us securely at:
                 <br /><br />
-                <strong>Email:</strong> <a href="mailto:help@beBrownsugar.co" className="text-black font-semibold hover:underline">help@beBrownsugar.co</a>
+                <strong>Email:</strong> <a href="mailto:graceacsometics@gmail.com" className="text-black font-semibold hover:underline">graceacsometics@gmail.com</a>
                 <br />
-                <strong>Phone:</strong> +91 9772346555
+                <strong>Phone:</strong> +91 7017100603
                 <br /><br />
                 <span className="text-xs text-zinc-400 italic">Notes: Delivery times are estimates and subject to factors affecting logistics. Refer to our Return Policy for return-related details.</span>
               </p>

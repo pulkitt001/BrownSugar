@@ -75,8 +75,8 @@ export default function DisclaimerPage() {
                   key={item.id}
                   onClick={() => scrollTo(item.id)}
                   className={`block w-full text-left px-3 py-2 text-[11px] font-bold uppercase tracking-widest transition-all border-l-2 ${activeSection === item.id
-                      ? "border-black text-black bg-zinc-50"
-                      : "border-transparent text-zinc-400 hover:text-zinc-600 hover:border-zinc-200"
+                    ? "border-black text-black bg-zinc-50"
+                    : "border-transparent text-zinc-400 hover:text-zinc-600 hover:border-zinc-200"
                     }`}
                 >
                   {item.label}
@@ -106,7 +106,7 @@ export default function DisclaimerPage() {
                     Customer Caution
                   </h4>
                   <p className="text-sm text-red-800 leading-relaxed mb-4">
-                    We caution customers against responding to such offers and communications in any manner or make any remittance consequent to such offers or communications. These offers are fraudulent, and we urge the customers to immediately intimate our customer support at <strong>help@beBrownsugar.co</strong> and/or register a complaint with the local police or cyber-crime authorities when you receive such offers or become victim of any such fraud.
+                    We caution customers against responding to such offers and communications in any manner or make any remittance consequent to such offers or communications. These offers are fraudulent, and we urge the customers to immediately intimate our customer support at <strong>graceacsometics@gmail.com</strong> and/or register a complaint with the local police or cyber-crime authorities when you receive such offers or become victim of any such fraud.
                   </p>
                   <p className="text-sm text-red-800 font-semibold border-t border-red-200/50 pt-4">
                     Brownsugar does not take any responsibility for recovering moneys remitted in response to such bogus communication.
