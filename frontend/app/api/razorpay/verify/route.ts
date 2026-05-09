@@ -72,11 +72,12 @@ export async function POST(request: NextRequest) {
         }
 
         // Check if an order already exists for this razorpay_order_id
-        const { data: existingOrder } = await supabase
+        const { data: existingOrders, error: selectError } = await supabase
             .from('orders')
             .select('id, status')
-            .eq('razorpay_order_id', razorpay_order_id)
-            .single();
+            .eq('razorpay_order_id', razorpay_order_id);
+
+        const existingOrder = existingOrders && existingOrders.length > 0 ? existingOrders[0] : null;
 
         let orderData;
 
@@ -90,14 +91,18 @@ export async function POST(request: NextRequest) {
                     razorpay_payment_id: razorpay_payment_id
                 })
                 .eq('id', existingOrder.id)
-                .select()
-                .single();
+                .select(); // Removed .single() to avoid coercion errors
 
             if (error) {
                 console.error('Error updating existing order:', error);
                 return NextResponse.json({ error: error.message }, { status: 500 });
             }
-            orderData = data;
+            
+            if (!data || data.length === 0) {
+                 console.error('Update returned 0 rows! This usually means Row Level Security (RLS) blocked the UPDATE.');
+                 return NextResponse.json({ error: 'Database security policy blocked the order update. Please run the RLS fix script.' }, { status: 500 });
+            }
+            orderData = data[0];
         } else {
             // Save from scratch if pre-save missed it
             console.log(`[Razorpay Verify] No pending order found. Inserting new order.`);
@@ -113,14 +118,18 @@ export async function POST(request: NextRequest) {
                     items: items,
                     shipping_address: shipping_address
                 }])
-                .select()
-                .single();
+                .select(); // Removed .single() to avoid coercion errors
 
             if (error) {
                 console.error('Error forcefully inserting order:', error);
                 return NextResponse.json({ error: error.message }, { status: 500 });
             }
-            orderData = data;
+            
+            if (!data || data.length === 0) {
+                 console.error('Insert returned 0 rows! RLS blocked it.');
+                 return NextResponse.json({ error: 'Database security policy blocked the order creation.' }, { status: 500 });
+            }
+            orderData = data[0];
         }
 
         // Try Shiprocket Sync
