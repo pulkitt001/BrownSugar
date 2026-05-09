@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 // 🔹 SERVER COMPONENT FOR MAXIMUM SEO & SPEED
+export const dynamic = 'force-dynamic'; // Ensures admin price changes reflect instantly
 export default async function Home() {
   // Fetch Top Products Server-Side
   let { data: products } = await supabase

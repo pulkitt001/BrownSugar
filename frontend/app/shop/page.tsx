@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 // 🔹 SERVER COMPONENT FOR FASTEST CATALOG LOAD
+export const dynamic = 'force-dynamic'; // Ensures admin price changes reflect instantly
 export default async function ShopPage() {
   // Fetch ALL products for instantaneous client-side filtering without round-trips
   let { data: products } = await supabase.from('products').select('*');
