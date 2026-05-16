@@ -117,7 +117,7 @@ export default function ProductsManagement() {
                                                 <div className="w-12 h-12 relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
                                                     {product.images && product.images[0] ? (
                                                         <Image
-                                                            src={product.images[0]}
+                                                            src={product.images[0].replace(/\\/g, '/')}
                                                             alt={product.name}
                                                             fill
                                                             className="object-cover"

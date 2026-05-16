@@ -367,7 +367,7 @@ const Navbar = () => {
                       >
                         <div className="w-10 h-10 bg-gray-50 relative shrink-0">
                           {product.images?.[0] ? (
-                            <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
+                            <Image src={product.images[0].replace(/\\/g, '/')} alt={product.name} fill className="object-contain p-1" />
                           ) : (
                             <div className="w-full h-full text-[8px] flex items-center justify-center font-bold text-gray-300">IMG</div>
                           )}
@@ -510,7 +510,7 @@ const Navbar = () => {
                       >
                         <div className="w-10 h-10 bg-gray-50 relative shrink-0">
                           {product.images?.[0] ? (
-                            <Image src={product.images[0]} alt={product.name} fill className="object-contain p-1" />
+                            <Image src={product.images[0].replace(/\\/g, '/')} alt={product.name} fill className="object-contain p-1" />
                           ) : (
                             <div className="w-full h-full text-[8px] flex items-center justify-center font-bold text-gray-300">IMG</div>
                           )}

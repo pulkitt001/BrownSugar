@@ -66,7 +66,7 @@ export default function ProductClient({ product, allProducts }: { product: any, 
             {product.images.map((img: string, idx: number) => (
               <div key={idx} className="relative min-w-full h-full flex-shrink-0 snap-center">
                 <Image
-                  src={img}
+                  src={img.replace(/\\/g, '/')}
                   alt={`${product.name} - ${idx + 1}`}
                   fill
                   className="object-contain"
@@ -93,7 +93,7 @@ export default function ProductClient({ product, allProducts }: { product: any, 
                 className={`relative flex-shrink-0 w-16 h-16 md:w-20 md:h-20 border transition-all opacity-100 ${mainImage === img ? "border-black/10 scale-105" : "border-transparent"
                   }`}
               >
-                <Image src={img} alt="Thumbnail" fill className="object-cover" />
+                <Image src={img.replace(/\\/g, '/')} alt="Thumbnail" fill className="object-cover" />
               </button>
             ))}
           </div>

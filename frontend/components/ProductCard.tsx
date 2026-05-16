@@ -60,7 +60,7 @@ export default function ProductCard({
             {images.map((img, idx) => (
               <div key={idx} className="relative min-w-full h-full">
                 <Image
-                  src={img}
+                  src={img.replace(/\\/g, '/')}
                   alt={`${name} image ${idx + 1}`}
                   fill
                   className="object-contain p-4"
@@ -158,7 +158,7 @@ export default function ProductCard({
             <button
               onClick={(e) => {
                 e.preventDefault();
-                addToCart({ slug, name, price, image: images[0] });
+                addToCart({ slug, name, price, image: images[0]?.replace(/\\/g, '/') || '' });
               }}
               className="w-full bg-black text-white flex items-center justify-center text-[11px] font-black uppercase tracking-widest hover:bg-gray-800 transition-all active:scale-95 transform group-hover/btn:translate-y-[-2px] shadow-[0_4px_0_0_rgba(0,0,0,1)] hover:shadow-none"
             >
