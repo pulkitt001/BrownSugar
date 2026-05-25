@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             const { data: { user } } = await supabase.auth.getUser();
 
             if (!user) {
-                router.push('/login');
+                router.push('/?openAuth=true&next=/admin');
                 return;
             }
 
@@ -51,7 +51,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
     const handleSignOut = async () => {
         await supabase.auth.signOut();
-        router.push('/login');
+        router.push('/');
     };
 
     if (loading) {

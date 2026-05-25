@@ -35,25 +35,51 @@ export async function createShiprocketOrder(
   try {
     const token = await getShiprocketToken();
 
-    // Map ordered items to Shiprocket format
-    const orderItems = items.map(item => ({
-      name: item.name ? item.name.substring(0, 100) : 'Item',
-      sku: (item.id || 'SKU-UNKNOWN').toString().substring(0, 50),
-      units: Number(item.quantity) || 1,
-      selling_price: Number(item.price) || 0,
-      discount: 0,
-      tax: 0,
-      hsn: ''
-    }));
+    // Group and aggregate items by SKU to prevent "SKU cannot be repeated" error from Shiprocket
+    const aggregatedItemsMap: { [sku: string]: any } = {};
+
+    items.forEach(item => {
+      const sku = (item.id || 'SKU-UNKNOWN').toString().substring(0, 50);
+      const quantity = Number(item.quantity) || 1;
+      const price = Number(item.price) || 0;
+      const name = item.name ? item.name.substring(0, 100) : 'Item';
+
+      if (aggregatedItemsMap[sku]) {
+        aggregatedItemsMap[sku].units += quantity;
+      } else {
+        aggregatedItemsMap[sku] = {
+          name: name,
+          sku: sku,
+          units: quantity,
+          selling_price: price,
+          discount: 0,
+          tax: 0,
+          hsn: ''
+        };
+      }
+    });
+
+    const orderItems = Object.values(aggregatedItemsMap);
 
     // Shiprocket strictly requires sub_total = sum of (selling_price * units)
-    const calculatedSubTotal = orderItems.reduce((sum, item) => sum + (item.selling_price * item.units), 0);
+    const calculatedSubTotal = orderItems.reduce((sum: any, item: any) => sum + (item.selling_price * item.units), 0);
 
     // Split name properly or provide defaults
-    const fullName = userProfile?.full_name || 'Guest User';
+    let fullName = userProfile?.full_name || '';
+    if (!fullName || fullName === 'Google User') {
+      fullName = shippingAddress?.name || 'Guest User';
+    }
     const nameParts = fullName.split(' ');
     const firstName = nameParts[0] || 'Guest';
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : firstName;
+
+    // Clean and normalize phone number
+    const rawPhone = shippingAddress?.phone || userProfile?.mobile_number || '9999999999';
+    let cleanPhone = rawPhone.toString().replace(/\D/g, '');
+    if (cleanPhone.length === 12 && cleanPhone.startsWith('91')) {
+      cleanPhone = cleanPhone.substring(2);
+    }
+    const billing_phone = cleanPhone.length === 10 ? cleanPhone : '9999999999';
 
     const payload = {
       order_id: dbOrderId.toString(),
@@ -68,7 +94,7 @@ export async function createShiprocketOrder(
       billing_state: shippingAddress?.state || 'Delhi',
       billing_country: shippingAddress?.country || 'India',
       billing_email: userProfile?.email || 'customer@brownsugarcosmetics.com',
-      billing_phone: (shippingAddress?.phone || userProfile?.mobile_number)?.toString().replace(/\D/g, '') || '9999999999',
+      billing_phone: billing_phone,
       shipping_is_billing: true,
       order_items: orderItems,
       payment_method: paymentMethod,

@@ -75,11 +75,18 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
       // Check Profile
       const { data: profile } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, full_name, mobile_number')
         .eq('id', data.user.id)
         .single();
 
-      if (profile) {
+      const isProfileComplete = profile && 
+                                profile.full_name && 
+                                profile.full_name.trim() !== "" && 
+                                profile.full_name.trim() !== "Google User" && 
+                                profile.mobile_number && 
+                                profile.mobile_number.trim() !== "";
+
+      if (isProfileComplete) {
         onClose();
         onClose();
         const next = sessionStorage.getItem('redirectAfterLogin');
@@ -90,6 +97,20 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
           window.location.reload();
         }
       } else {
+        // Prefill name if available
+        if (profile?.full_name && profile.full_name !== 'Google User') {
+          setFullName(profile.full_name);
+        } else if (data.user?.user_metadata?.full_name || data.user?.user_metadata?.name) {
+          setFullName(data.user.user_metadata.full_name || data.user.user_metadata.name);
+        }
+
+        // Prefill phone if available
+        if (profile?.mobile_number) {
+          setPhone(profile.mobile_number);
+        } else if (data.user?.phone) {
+          setPhone(data.user.phone);
+        }
+
         setStep("REGISTER");
       }
     } catch (err: any) {
@@ -146,11 +167,18 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
       // Check Profile
       const { data: profile } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, full_name, mobile_number')
         .eq('id', data.user.id)
         .single();
 
-      if (profile) {
+      const isProfileComplete = profile && 
+                                profile.full_name && 
+                                profile.full_name.trim() !== "" && 
+                                profile.full_name.trim() !== "Google User" && 
+                                profile.mobile_number && 
+                                profile.mobile_number.trim() !== "";
+
+      if (isProfileComplete) {
         onClose();
         onClose();
         const next = sessionStorage.getItem('redirectAfterLogin');
@@ -161,6 +189,20 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
           window.location.reload();
         }
       } else {
+        // Prefill name if available
+        if (profile?.full_name && profile.full_name !== 'Google User') {
+          setFullName(profile.full_name);
+        } else if (data.user?.user_metadata?.full_name || data.user?.user_metadata?.name) {
+          setFullName(data.user.user_metadata.full_name || data.user.user_metadata.name);
+        }
+
+        // Prefill phone if available
+        if (profile?.mobile_number) {
+          setPhone(profile.mobile_number);
+        } else if (data.user?.phone) {
+          setPhone(data.user.phone);
+        }
+
         setStep("REGISTER");
       }
 

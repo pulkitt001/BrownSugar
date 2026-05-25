@@ -39,7 +39,7 @@ export default function CheckoutPage() {
 
       if (!session) {
         // If no session, redirect to login with this page as the target
-        router.push('/login?redirect=/checkout');
+        router.push('/?openAuth=true&next=/checkout');
         return;
       }
 
@@ -236,6 +236,7 @@ export default function CheckoutPage() {
             currency: "INR",
             items: cartItems,
             shipping_address: {
+              name: selectedAddress?.full_name || "",
               line1: selectedAddress?.address || "",
               city: selectedAddress?.city || "",
               state: selectedAddress?.state || "",
@@ -283,6 +284,7 @@ export default function CheckoutPage() {
             currency: "INR",
             items: cartItems,
             shipping_address: {
+                name: selectedAddress?.full_name || "",
                 line1: selectedAddress?.address || "",
                 city: selectedAddress?.city || "",
                 state: selectedAddress?.state || "",
@@ -320,6 +322,7 @@ export default function CheckoutPage() {
                 currency: "INR",
                 items: cartItems,
                 shipping_address: {
+                  name: selectedAddress?.full_name || "",
                   line1: selectedAddress?.address || "",
                   city: selectedAddress?.city || "",
                   state: selectedAddress?.state || "",

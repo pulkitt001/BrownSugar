@@ -142,26 +142,36 @@ const Navbar = () => {
       try {
         const { data, error } = await supabase
           .from('profiles')
-          .select('full_name,email')
+          .select('full_name, email, mobile_number')
           .eq('id', user.id)
           .single();
 
-        if (error || !data) {
-          // User logged in but no profile -> Trigger Registration
-          setAuthInitialStep('REGISTER');
-          setAuthInitialEmail(user.email || "");
+        const fullName = (data as any)?.full_name?.trim?.() || "";
+        const mobileNumber = (data as any)?.mobile_number?.trim?.() || "";
+        const email = (data as any)?.email?.trim?.() || user?.email || "";
 
-          // Try to get name from metadata
-          const metaName = user.user_metadata?.full_name || user.user_metadata?.name || "";
+        const isProfileIncomplete = error || 
+                                    !data || 
+                                    fullName === "" || 
+                                    fullName === "Google User" || 
+                                    mobileNumber === "";
+
+        if (isProfileIncomplete) {
+          // User logged in but profile is incomplete -> Trigger Registration
+          setAuthInitialStep('REGISTER');
+          setAuthInitialEmail(user.email || email || "");
+
+          // Try to get name from metadata or existing profile
+          const metaName = fullName && fullName !== "Google User" 
+            ? fullName 
+            : (user.user_metadata?.full_name || user.user_metadata?.name || "");
           setAuthInitialName(metaName);
 
           setIsAuthOpen(true);
-          setProfileName(user.email || "");
+          setProfileName(email || "");
           return;
         }
 
-        const fullName = (data as any)?.full_name?.trim?.() || "";
-        const email = (data as any)?.email?.trim?.() || user?.email || "";
         setProfileName(fullName || email || "");
       } catch {
         setProfileName(user?.email || "");
