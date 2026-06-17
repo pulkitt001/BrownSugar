@@ -13,6 +13,8 @@ interface Concern {
     product_ids: string[];
 }
 
+
+
 export default function ConcernsManagement() {
     const [concerns, setConcerns] = useState<Concern[]>([]);
     const [loading, setLoading] = useState(true);
