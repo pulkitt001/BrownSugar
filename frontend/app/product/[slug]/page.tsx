@@ -68,7 +68,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     .from('products')
     .select('name, slug, images, price, mrp, concern')
     .neq('slug', slug)
-    .limit(10);
+    .limit(50);
 
   if (!allProducts) {
     allProducts = (fallbackProducts as any[]).filter((p: any) => p.slug !== slug);
