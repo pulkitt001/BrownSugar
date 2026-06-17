@@ -81,13 +81,13 @@ export default function ProductsManagement() {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold text-gray-800">Products</h1>
-                 {/* <Link
+                  <Link
                     href="/admin/products/add"
                     className="flex items-center px-4 py-2 bg-amber-900 text-white rounded-lg hover:bg-amber-800 transition-colors"
                 >
                     <Plus className="w-5 h-5 mr-2" />
                     Add Product
-                </Link>  */}
+                </Link>  
             </div>
 
             <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
