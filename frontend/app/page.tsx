@@ -16,7 +16,7 @@ export default async function Home() {
     .from('products')
     .select('*')
     .order('price', { ascending: true })
-    .limit(10);
+    .limit(50);
 
   if (!products || products.length === 0) {
     products = fallbackProducts;
