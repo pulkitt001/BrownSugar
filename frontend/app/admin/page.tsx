@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { DollarSign, Package, ShoppingBag, Users, Mail, Building, Star, Clock } from 'lucide-react';
+import { DollarSign, Package, ShoppingBag, Users, Mail, Building, Star, Clock, Eye } from 'lucide-react';
 import Link from 'next/link';
 
 type ActivityType = 'order' | 'message' | 'distributor' | 'review';
@@ -256,6 +256,10 @@ export default function AdminDashboard() {
                         <Link href="/admin/orders" className="p-4 bg-blue-50/50 border border-blue-200 rounded-xl text-center hover:bg-blue-50 transition-colors flex flex-col items-center justify-center gap-2 group">
                             <ShoppingBag className="w-5 h-5 text-blue-600 group-hover:scale-110 transition-transform" />
                             <span className="block text-[11px] font-black text-blue-900 uppercase tracking-widest">Orders</span>
+                        </Link>
+                        <Link href="/admin/blogs" className="p-4 bg-amber-50/50 border border-amber-200 rounded-xl text-center hover:bg-amber-50 transition-colors flex flex-col items-center justify-center gap-2 group">
+                            <Eye className="w-5 h-5 text-amber-600 group-hover:scale-110 transition-transform" />
+                            <span className="block text-[11px] font-black text-amber-900 uppercase tracking-widest">Blogs</span>
                         </Link>
                     </div>
 
