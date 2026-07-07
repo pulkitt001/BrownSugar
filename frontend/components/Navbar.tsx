@@ -17,6 +17,7 @@ const Navbar = () => {
     { name: 'Home', href: '/' },
     { name: 'Best Sellers', href: '/#best-sellers' },
     { name: 'Concerns', href: '/#concerns' },
+    { name: 'Blogs', href: '/blogs' },
     { name: 'About Us', href: '/about' },
   ];
 
@@ -256,12 +257,12 @@ const Navbar = () => {
           </div>
 
           {/* 2. CENTER: NAVIGATION TABS */}
-          <div className="hidden lg:flex items-center  gap-10 absolute  left-1/2 right-1/15  top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+          <div className="hidden lg:flex flex-1 items-center justify-center gap-6 xl:gap-8 px-4 z-10">
             {navItems.map((item) => (
               <Link
                 key={item.name}
                 href={item.href}
-                className="text-[16px] font-medium tracking-[0.15em] text-black hover:text-gray-500 transition-colors whitespace-nowrap"
+                className="text-[15px] xl:text-[16px] font-medium tracking-[0.08em] xl:tracking-[0.12em] text-black hover:text-gray-500 transition-colors whitespace-nowrap"
               >
                 {item.name}
               </Link>
@@ -269,7 +270,7 @@ const Navbar = () => {
           </div>
 
           {/* 3. RIGHT: TOOLS */}
-          <div className="flex items-center gap-4 md:gap-6 z-20 bg-white pl-2">
+          <div className="flex items-center gap-4 md:gap-6 z-20 bg-white pl-2 shrink-0">
 
             {/* MOBILE TOOLBAR (Android size) */}
             <div className="md:hidden flex items-center gap-4">

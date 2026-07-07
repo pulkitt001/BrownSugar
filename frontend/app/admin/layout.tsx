@@ -13,7 +13,9 @@ import {
     Menu,
     X,
     Mail,
-    Star
+    Star,
+    Eye,
+    MessageSquare
 } from 'lucide-react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -68,6 +70,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
         { name: 'Products', href: '/admin/products', icon: ShoppingBag },
         { name: 'Concerns', href: '/admin/concerns', icon: Package },
+        { name: 'Blogs', href: '/admin/blogs', icon: Eye },
+        { name: 'Comments', href: '/admin/comments', icon: MessageSquare },
         { name: 'Orders', href: '/admin/orders', icon: Package },
         { name: 'Customers', href: '/admin/users', icon: Users },
         { name: 'Messages', href: '/admin/messages', icon: Mail },

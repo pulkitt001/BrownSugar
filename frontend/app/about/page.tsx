@@ -144,6 +144,7 @@ export default function AboutUs() {
               </p>
             </div>
 
+            
             {/* Our Promise */}
             <div className="bg-white p-10 flex flex-col items-center text-center shadow-sm border border-zinc-100 hover:shadow-xl transition-shadow duration-500 group">
               <div className="w-20 h-20 mb-8 bg-zinc-50 rounded-full flex items-center justify-center text-black group-hover:scale-110 transition-transform duration-500">
