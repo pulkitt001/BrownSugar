@@ -85,13 +85,14 @@ export default function BlogsPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Page intro */}
-      <div className="border-b border-gray-200">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-amber-900 mb-2">Blog &amp; Resources</p>
-          <h1 className="text-3xl md:text-4xl font-black text-gray-900">Beauty Insights &amp; Tips</h1>
+      {/* Hero */}
+      <section className="bg-black">
+        <div className="flex items-center justify-center py-16 md:py-20 px-4">
+          <h1 className="text-2xl md:text-3xl font-medium text-white tracking-wide">
+            Knowledge Lab
+          </h1>
         </div>
-      </div>
+      </section>
 
       {loading ? (
         <div className="py-24 text-center text-gray-500">Loading blogs...</div>
