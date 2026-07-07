@@ -3,6 +3,7 @@ import { Montserrat } from "next/font/google";
 import "./globals.css";
 import ClientLayoutOptions from "./ClientLayoutOptions";
 import { CartProvider } from "@/context/CartContext";
+import { GoogleTagManagerNoscript, GoogleTagManagerScript } from "@/components/GoogleTagManager";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -24,7 +25,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="scroll-smooth">
+      <head>
+        <GoogleTagManagerScript />
+      </head>
       <body className={`${montserrat.variable} font-sans antialiased bg-white text-black`}>
+        <GoogleTagManagerNoscript />
         {/* 🔹 WRAP EVERYTHING IN THE PROVIDER */}
         <CartProvider>
           <ClientLayoutOptions>
