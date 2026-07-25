@@ -33,6 +33,19 @@ export default function AddProduct() {
     const [potency, setPotency] = useState<string[]>(['']);
     const [keyIngredients, setKeyIngredients] = useState<string[]>(['']);
 
+    const [packOf4, setPackOf4] = useState({
+        enabled: false,
+        image: '',
+        mrp: '',
+        price: '',
+    });
+    const [packOf6, setPackOf6] = useState({
+        enabled: false,
+        image: '',
+        mrp: '',
+        price: '',
+    });
+
     // Handle basic input changes
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -76,6 +89,14 @@ export default function AddProduct() {
                 benefits: benefits.filter(b => b.trim() !== ''),
                 potency: potency.filter(p => p.trim() !== ''),
                 key_ingredients: keyIngredients.filter(k => k.trim() !== ''),
+                pack_of_4_enabled: packOf4.enabled,
+                pack_of_4_image: packOf4.enabled ? packOf4.image.trim() || null : null,
+                pack_of_4_mrp: packOf4.enabled && packOf4.mrp ? parseFloat(packOf4.mrp) : null,
+                pack_of_4_price: packOf4.enabled && packOf4.price ? parseFloat(packOf4.price) : null,
+                pack_of_6_enabled: packOf6.enabled,
+                pack_of_6_image: packOf6.enabled ? packOf6.image.trim() || null : null,
+                pack_of_6_mrp: packOf6.enabled && packOf6.mrp ? parseFloat(packOf6.mrp) : null,
+                pack_of_6_price: packOf6.enabled && packOf6.price ? parseFloat(packOf6.price) : null,
                 rating_average: 5.0, // Default
                 rating_count: 0
             };
@@ -137,6 +158,68 @@ export default function AddProduct() {
                             <label className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
                             <input type="number" name="stock" required value={formData.stock} onChange={handleChange} className="w-full form-input" />
                         </div>
+                    </div>
+                </div>
+
+                {/* Pack Options */}
+                <div className="bg-white p-6 rounded-xl shadow-sm space-y-6">
+                    <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">Pack Options (Customer Product Page)</h2>
+                    <p className="text-sm text-gray-500">Enable Pack of 4 and/or Pack of 6. Customers see these before quantity and Add to Cart.</p>
+
+                    <div className="border border-gray-100 rounded-lg p-4 space-y-4">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={packOf4.enabled}
+                                onChange={(e) => setPackOf4(prev => ({ ...prev, enabled: e.target.checked }))}
+                                className="w-4 h-4 accent-amber-900"
+                            />
+                            <span className="font-semibold text-gray-800">Enable Pack of 4</span>
+                        </label>
+                        {packOf4.enabled && (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pl-7">
+                                <div className="md:col-span-3">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pack Image URL</label>
+                                    <input type="text" value={packOf4.image} onChange={(e) => setPackOf4(prev => ({ ...prev, image: e.target.value }))} className="w-full form-input" placeholder="Image URL for Pack of 4" required={packOf4.enabled} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pack MRP (₹)</label>
+                                    <input type="number" value={packOf4.mrp} onChange={(e) => setPackOf4(prev => ({ ...prev, mrp: e.target.value }))} className="w-full form-input" placeholder="0.00" required={packOf4.enabled} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pack Selling Price (₹)</label>
+                                    <input type="number" value={packOf4.price} onChange={(e) => setPackOf4(prev => ({ ...prev, price: e.target.value }))} className="w-full form-input" placeholder="0.00" required={packOf4.enabled} />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="border border-gray-100 rounded-lg p-4 space-y-4">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={packOf6.enabled}
+                                onChange={(e) => setPackOf6(prev => ({ ...prev, enabled: e.target.checked }))}
+                                className="w-4 h-4 accent-amber-900"
+                            />
+                            <span className="font-semibold text-gray-800">Enable Pack of 6</span>
+                        </label>
+                        {packOf6.enabled && (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pl-7">
+                                <div className="md:col-span-3">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pack Image URL</label>
+                                    <input type="text" value={packOf6.image} onChange={(e) => setPackOf6(prev => ({ ...prev, image: e.target.value }))} className="w-full form-input" placeholder="Image URL for Pack of 6" required={packOf6.enabled} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pack MRP (₹)</label>
+                                    <input type="number" value={packOf6.mrp} onChange={(e) => setPackOf6(prev => ({ ...prev, mrp: e.target.value }))} className="w-full form-input" placeholder="0.00" required={packOf6.enabled} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pack Selling Price (₹)</label>
+                                    <input type="number" value={packOf6.price} onChange={(e) => setPackOf6(prev => ({ ...prev, price: e.target.value }))} className="w-full form-input" placeholder="0.00" required={packOf6.enabled} />
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 

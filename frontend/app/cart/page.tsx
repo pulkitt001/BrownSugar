@@ -6,11 +6,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { supabase } from '@/lib/supabase';
-import { Trash2, ShieldCheck, Lock, AlertCircle, Phone, Truck } from 'lucide-react'; // Professional Icons
+import { Trash2, ShieldCheck, Lock, AlertCircle, Phone, Truck } from 'lucide-react';
+import { useNavigationLoading } from '@/components/NavigationLoading';
 
 export default function CartPage() {
   const router = useRouter();
   const { cartItems, updateQuantity, removeFromCart } = useCart();
+  const { startLoading } = useNavigationLoading();
 
   // 🔹 AUTH STATES
   const [user, setUser] = useState<any>(null);
@@ -57,13 +59,15 @@ export default function CartPage() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // 🔹 DYNAMIC CART LOGIC
-  // MRP = Price + 300 (consistent with product detail logic)
+  // 🔹 DYNAMIC CART LOGIC — use stored mrp when present (packs / products)
   const itemTotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const mrpTotal = cartItems.reduce((acc, item) => acc + ((item.price + 300) * item.quantity), 0);
+  const mrpTotal = cartItems.reduce((acc, item) => {
+    const itemMrp = item.mrp != null ? Number(item.mrp) : item.price + 300;
+    return acc + (itemMrp * item.quantity);
+  }, 0);
 
   const totalSavings = mrpTotal - itemTotal;
-  const savingsPercent = Math.round((totalSavings / mrpTotal) * 100);
+  const savingsPercent = mrpTotal > 0 ? Math.round((totalSavings / mrpTotal) * 100) : 0;
 
   // Dynamic Shipping Logic
   const { shippingCharge = 0, finalTotal = 0 } = useCart() as any;
@@ -71,6 +75,7 @@ export default function CartPage() {
   const grandTotal = finalTotal;
 
   const handleCheckout = () => {
+    startLoading();
     if (!user) {
       router.push('/cart?openAuth=true&next=/checkout');
     } else {
@@ -128,18 +133,26 @@ export default function CartPage() {
 
           {/* CART ITEMS */}
           <div className="space-y-6">
-            {cartItems.map((item) => (
+            {cartItems.map((item) => {
+              const productHref = `/product/${item.productSlug || item.slug.replace(/__(pack4|pack6)$/, '')}`;
+              const itemMrp = item.mrp != null ? Number(item.mrp) : item.price + 300;
+              const itemSave = (itemMrp - item.price) * item.quantity;
+              const imageSrc = (item.image || '').replace(/\\/g, '/');
+
+              return (
               <div key={item.slug} className="flex gap-6 border-b border-gray-100 pb-8 group">
                 {/* 1. Image */}
-                <Link href={`/product/${item.slug}`} className="relative w-24 h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden block">
-                  <Image src={item.image} alt={item.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" />
+                <Link href={productHref} className="relative w-24 h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden block">
+                  {imageSrc ? (
+                    <Image src={imageSrc} alt={item.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" />
+                  ) : null}
                 </Link>
 
                 {/* 2. Details */}
                 <div className="flex-grow flex flex-col justify-between py-1">
                   <div className="flex justify-between items-start">
                     <div className="space-y-1">
-                      <Link href={`/product/${item.slug}`}>
+                      <Link href={productHref}>
                         <h3 className="text-[14px] md:text-[15px] font-semibold tracking-tight leading-tight max-w-[200px] md:max-w-none hover:underline">
                           {item.name}
                         </h3>
@@ -151,20 +164,34 @@ export default function CartPage() {
                     {/* Price (Desktop) */}
                     <div className="text-right hidden md:block">
                       <p className="text-[15px] font-black tracking-tight">₹{item.price * item.quantity}</p>
-                      <p className="text-[11px] text-gray-400 line-through font-medium">₹{(item.price + 300) * item.quantity}</p>
-                      <p className="text-[9px] text-green-600 font-bold uppercase tracking-tighter">You Save ₹{300 * item.quantity}</p>
+                      {itemMrp > item.price && (
+                        <>
+                          <p className="text-[11px] text-gray-400 line-through font-medium">₹{itemMrp * item.quantity}</p>
+                          <p className="text-[9px] text-green-600 font-bold uppercase tracking-tighter">You Save ₹{itemSave}</p>
+                        </>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex justify-between items-end mt-4">
                     {/* Quantity Control */}
                     <div className="flex items-center border border-gray-200 bg-white shadow-sm h-9">
-                      <button
-                        onClick={() => updateQuantity(item.slug, -1)}
-                        className="w-9 h-full flex items-center justify-center hover:bg-gray-50 text-gray-500 hover:text-black transition-colors"
-                      >
-                        −
-                      </button>
+                      {item.quantity <= 1 ? (
+                        <button
+                          onClick={() => removeFromCart(item.slug)}
+                          className="w-9 h-full flex items-center justify-center hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors"
+                          aria-label="Remove item"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => updateQuantity(item.slug, -1)}
+                          className="w-9 h-full flex items-center justify-center hover:bg-gray-50 text-gray-500 hover:text-black transition-colors"
+                        >
+                          −
+                        </button>
+                      )}
                       <span className="w-8 text-center text-[11px] font-black">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.slug, 1)}
@@ -189,7 +216,8 @@ export default function CartPage() {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
