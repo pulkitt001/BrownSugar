@@ -15,6 +15,7 @@ interface BlogDetail {
   content: string;
   highlight_text: string | null;
   image_url: string;
+  image_alt?: string | null;
   visible_from: string | null;
   visible_till: string | null;
   is_published: boolean;
@@ -30,6 +31,7 @@ interface Blog {
   excerpt: string | null;
   content: string | null;
   image_url: string;
+  image_alt?: string | null;
   visible_from: string | null;
   visible_till: string | null;
 }
@@ -98,7 +100,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
       const now = new Date();
       const { data } = await supabase
         .from('blogs')
-        .select('id, title, slug, excerpt, content, image_url, visible_from, visible_till')
+        .select('id, title, slug, excerpt, content, image_url, image_alt, visible_from, visible_till')
         .eq('is_published', true)
         .order('visible_from', { ascending: false })
         .limit(12);
@@ -214,7 +216,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
             <div className="relative w-full aspect-[16/9] bg-gray-100 rounded-2xl overflow-hidden mb-8">
               <img
                 src={blog.image_url}
-                alt={blog.title}
+                alt={blog.image_alt || blog.title}
                 className="w-full h-full object-cover"
                 onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_IMG)}
               />
@@ -258,7 +260,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
                       <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-50 shrink-0 flex items-center justify-center">
                         <img
                           src={r.image_url}
-                          alt={r.title}
+                          alt={r.image_alt || r.title}
                           className="w-full h-full object-contain"
                           onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_IMG)}
                         />

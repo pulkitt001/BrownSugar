@@ -25,6 +25,7 @@ export default function AddBlogPage() {
     excerpt: '',
     content: '',
     highlight_text: '',
+    image_alt: '',
     visible_from: new Date().toISOString().slice(0, 16),
     visible_till: '',
     is_published: true,
@@ -95,6 +96,7 @@ export default function AddBlogPage() {
         content: form.content,
         highlight_text: form.highlight_text || null,
         image_url: imageUrl,
+        image_alt: form.image_alt.trim() || null,
         visible_from: form.visible_from ? new Date(form.visible_from).toISOString() : new Date().toISOString(),
         visible_till: form.visible_till ? new Date(form.visible_till).toISOString() : null,
         is_published: form.is_published,
@@ -203,7 +205,7 @@ export default function AddBlogPage() {
             <label htmlFor="blog-image-upload" className="cursor-pointer rounded-3xl border border-gray-200 bg-gray-50 p-4 text-center block">
               {imagePreview ? (
                 <div className="relative mx-auto h-64 w-full overflow-hidden rounded-3xl bg-white">
-                  <Image src={imagePreview} alt="Blog preview" fill className="object-cover" />
+                  <Image src={imagePreview} alt={form.image_alt || 'Blog preview'} fill className="object-cover" />
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-3 py-12 text-gray-500">
@@ -220,6 +222,21 @@ export default function AddBlogPage() {
               className="hidden"
               onChange={handleImageChange}
             />
+            <div className="mt-4">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Image Alt Text <span className="font-normal text-gray-400">(SEO)</span>
+              </label>
+              <input
+                name="image_alt"
+                value={form.image_alt}
+                onChange={handleChange}
+                placeholder="Describe the image for SEO and accessibility"
+                className="w-full rounded-3xl border border-gray-200 px-5 py-3 text-sm text-gray-900 focus:border-amber-500 focus:outline-none"
+              />
+              <p className="mt-1.5 text-xs text-gray-400">
+                Used as the image alt attribute on the blog page. Falls back to the title if empty.
+              </p>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">Excerpt</label>

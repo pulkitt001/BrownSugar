@@ -631,7 +631,7 @@ export default function CheckoutPage() {
                   <div className="w-16 h-20 bg-white border border-zinc-100 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
                     {/* Placeholder div if no image loaded from cart contextual structure; in Brownsugar usually item.image exists */}
                     {item.image ? (
-                      <img src={item.image} alt={item.name} className="w-full h-full object-contain p-2 mix-blend-multiply group-hover:scale-110 transition-transform duration-500" />
+                      <img src={(item.image || '').replace(/\\/g, '/')} alt={item.name} className="w-full h-full object-contain p-2 mix-blend-multiply group-hover:scale-110 transition-transform duration-500" />
                     ) : (
                       <div className="text-[8px] font-bold text-zinc-300 uppercase">IMG</div>
                     )}

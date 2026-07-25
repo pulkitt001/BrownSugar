@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import StarRating from "@/components/StarRating";
 
@@ -131,12 +132,22 @@ export default function ProductCard({
             <>
               {/* Quantity Selector (Left 1/3) */}
               <div className="flex w-1/3 items-center justify-between bg-gray-100 border-r border-black">
-                <button
-                  onClick={() => updateQuantity(slug, -1)}
-                  className="flex-1 h-full flex items-center justify-center hover:bg-gray-200 transition-colors text-lg"
-                >
-                  −
-                </button>
+                {cartItem.quantity <= 1 ? (
+                  <button
+                    onClick={() => updateQuantity(slug, -1)}
+                    className="flex-1 h-full flex items-center justify-center hover:bg-red-50 text-gray-500 hover:text-red-500 transition-colors"
+                    aria-label="Remove from cart"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => updateQuantity(slug, -1)}
+                    className="flex-1 h-full flex items-center justify-center hover:bg-gray-200 transition-colors text-lg"
+                  >
+                    −
+                  </button>
+                )}
                 <span className="font-bold text-[12px]">{cartItem.quantity}</span>
                 <button
                   onClick={() => updateQuantity(slug, 1)}

@@ -27,6 +27,7 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
     content: '',
     highlight_text: '',
     image_url: '',
+    image_alt: '',
     visible_from: '',
     visible_till: '',
     is_published: true,
@@ -52,6 +53,7 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
           content: data.content || '',
           highlight_text: data.highlight_text || '',
           image_url: data.image_url || '',
+          image_alt: data.image_alt || '',
           visible_from: data.visible_from ? new Date(data.visible_from).toISOString().slice(0, 16) : '',
           visible_till: data.visible_till ? new Date(data.visible_till).toISOString().slice(0, 16) : '',
           is_published: data.is_published ?? true,
@@ -125,6 +127,7 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
         content: form.content,
         highlight_text: form.highlight_text || null,
         image_url: imageUrl,
+        image_alt: form.image_alt.trim() || null,
         visible_from: form.visible_from ? new Date(form.visible_from).toISOString() : new Date().toISOString(),
         visible_till: form.visible_till ? new Date(form.visible_till).toISOString() : null,
         is_published: form.is_published,
@@ -264,7 +267,7 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
                 <div className="mx-auto h-64 w-full overflow-hidden rounded-3xl bg-white">
                   <img
                     src={imagePreview}
-                    alt="Blog preview"
+                    alt={form.image_alt || 'Blog preview'}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -283,6 +286,21 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
               className="hidden"
               onChange={handleImageChange}
             />
+            <div className="mt-4">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Image Alt Text <span className="font-normal text-gray-400">(SEO)</span>
+              </label>
+              <input
+                name="image_alt"
+                value={form.image_alt}
+                onChange={handleChange}
+                placeholder="Describe the image for SEO and accessibility"
+                className="w-full rounded-3xl border border-gray-200 px-5 py-3 text-sm text-gray-900 focus:border-amber-500 focus:outline-none"
+              />
+              <p className="mt-1.5 text-xs text-gray-400">
+                Used as the image alt attribute on the blog page. Falls back to the title if empty.
+              </p>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">Excerpt</label>

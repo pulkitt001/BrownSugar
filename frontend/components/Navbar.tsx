@@ -225,7 +225,7 @@ const Navbar = () => {
       <Suspense fallback={null}>
         <NavbarSearchParamsHandler />
       </Suspense>
-      <nav className="fixed top-0 w-full bg-white z-[100] border-b border-gray-100 font-sans">
+      <nav className="fixed top-0 w-full bg-white z-[100] border-b border-gray-100 font-sans [.pack-modal-open_&]:hidden">
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 h-20 md:h-24 flex items-center justify-between relative">
 
           {/* 1. LEFT: MOBILE HAMBURGER + LOGO */}
