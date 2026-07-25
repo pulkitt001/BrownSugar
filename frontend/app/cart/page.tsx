@@ -136,46 +136,48 @@ export default function CartPage() {
             {cartItems.map((item) => {
               const productHref = `/product/${item.productSlug || item.slug.replace(/__(pack4|pack6)$/, '')}`;
               const itemMrp = item.mrp != null ? Number(item.mrp) : item.price + 300;
+              const linePrice = item.price * item.quantity;
+              const lineMrp = itemMrp * item.quantity;
               const itemSave = (itemMrp - item.price) * item.quantity;
               const imageSrc = (item.image || '').replace(/\\/g, '/');
+              const hasDiscount = itemMrp > item.price;
 
               return (
-              <div key={item.slug} className="flex gap-6 border-b border-gray-100 pb-8 group">
-                {/* 1. Image */}
-                <Link href={productHref} className="relative w-24 h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden block">
+              <div key={item.slug} className="flex gap-3 sm:gap-5 md:gap-6 border-b border-gray-100 pb-6 sm:pb-8 group">
+                <Link href={productHref} className="relative w-[88px] h-[112px] sm:w-24 sm:h-32 md:w-32 md:h-40 bg-[#FBFBFB] shrink-0 border border-gray-100 overflow-hidden block">
                   {imageSrc ? (
-                    <Image src={imageSrc} alt={item.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" />
+                    <Image src={imageSrc} alt={item.name} fill sizes="(max-width: 768px) 88px, 128px" className="object-contain p-1.5 sm:p-2 group-hover:scale-105 transition-transform duration-500" />
                   ) : null}
                 </Link>
 
-                {/* 2. Details */}
-                <div className="flex-grow flex flex-col justify-between py-1">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-1">
+                <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5 gap-3">
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 sm:gap-4">
+                    <div className="min-w-0 space-y-1">
                       <Link href={productHref}>
-                        <h3 className="text-[14px] md:text-[15px] font-semibold tracking-tight leading-tight max-w-[200px] md:max-w-none hover:underline">
+                        <h3 className="text-[13px] sm:text-[14px] md:text-[15px] font-semibold tracking-tight leading-snug break-words hover:underline">
                           {item.name}
                         </h3>
                       </Link>
                       <p className="text-[9px] text-green-600 font-bold uppercase tracking-widest flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> In Stock
+                        <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> In Stock
                       </p>
                     </div>
-                    {/* Price (Desktop) */}
-                    <div className="text-right hidden md:block">
-                      <p className="text-[15px] font-black tracking-tight">₹{item.price * item.quantity}</p>
-                      {itemMrp > item.price && (
-                        <>
-                          <p className="text-[11px] text-gray-400 line-through font-medium">₹{itemMrp * item.quantity}</p>
-                          <p className="text-[9px] text-green-600 font-bold uppercase tracking-tighter">You Save ₹{itemSave}</p>
-                        </>
+
+                    <div className="sm:text-right shrink-0">
+                      <p className="text-[14px] sm:text-[15px] font-black tracking-tight">₹{linePrice}</p>
+                      {hasDiscount && (
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:flex-col sm:items-end sm:gap-0 mt-0.5">
+                          <p className="text-[11px] text-gray-400 line-through font-medium">₹{lineMrp}</p>
+                          <p className="text-[9px] text-green-600 font-bold uppercase tracking-tighter">
+                            You Save ₹{itemSave}
+                          </p>
+                        </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-end mt-4">
-                    {/* Quantity Control */}
-                    <div className="flex items-center border border-gray-200 bg-white shadow-sm h-9">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center border border-gray-200 bg-white h-9 shrink-0">
                       {item.quantity <= 1 ? (
                         <button
                           onClick={() => removeFromCart(item.slug)}
@@ -201,15 +203,9 @@ export default function CartPage() {
                       </button>
                     </div>
 
-                    {/* Mobile Price (visible only on small) */}
-                    <div className="md:hidden text-right">
-                      <p className="text-[13px] font-black tracking-tight">₹{item.price * item.quantity}</p>
-                    </div>
-
-                    {/* Remove Button */}
                     <button
                       onClick={() => removeFromCart(item.slug)}
-                      className="text-[9px] font-bold uppercase tracking-widest text-gray-400 hover:text-red-500 hover:bg-red-50 px-3 py-2 transition-all flex items-center gap-2"
+                      className="text-[9px] font-bold uppercase tracking-widest text-gray-400 hover:text-red-500 hover:bg-red-50 px-2 py-2 transition-all flex items-center gap-1.5 shrink-0"
                     >
                       <Trash2 size={14} /> Remove
                     </button>
@@ -223,8 +219,8 @@ export default function CartPage() {
 
         {/* RIGHT: ORDER SUMMARY */}
         <div className="lg:w-1/3 space-y-6">
-          <div className="bg-gray-50 p-8 border border-gray-100 sticky top-32">
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-8 text-gray-400 border-b border-gray-200 pb-4">
+          <div className="bg-gray-50 p-5 sm:p-8 border border-gray-100 sticky top-24 md:top-32">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-6 sm:mb-8 text-gray-400 border-b border-gray-200 pb-4">
               Order Summary
             </h2>
 

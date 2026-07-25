@@ -12,6 +12,7 @@ interface Blog {
   excerpt: string;
   content: string;
   image_url: string;
+  image_alt?: string | null;
   visible_from: string | null;
   visible_till: string | null;
   is_published: boolean;
@@ -121,7 +122,7 @@ export default function BlogsPage() {
                       <div className="w-full aspect-[3/2] rounded-xl overflow-hidden bg-gray-50 flex items-center justify-center">
                         <img
                           src={blog.image_url}
-                          alt={blog.title}
+                          alt={blog.image_alt || blog.title}
                           className="w-full h-full object-contain"
                           onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_IMG)}
                         />
