@@ -33,9 +33,17 @@ export async function middleware(request: NextRequest) {
 
   if (!user && isProtectedRoute) {
     const url = request.nextUrl.clone()
-    url.pathname = '/'
-    url.searchParams.set('openAuth', 'true')
-    url.searchParams.set('next', request.nextUrl.pathname)
+    // Keep checkout guests on cart so closing auth does not dump them on home
+    if (request.nextUrl.pathname.startsWith('/checkout')) {
+      url.pathname = '/cart'
+      url.searchParams.set('openAuth', 'true')
+      url.searchParams.set('next', '/checkout')
+      url.searchParams.set('authReason', 'checkout')
+    } else {
+      url.pathname = '/'
+      url.searchParams.set('openAuth', 'true')
+      url.searchParams.set('next', request.nextUrl.pathname)
+    }
     return NextResponse.redirect(url)
   }
 

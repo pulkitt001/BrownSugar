@@ -39,6 +39,59 @@ const Navbar = () => {
   const [authInitialStep, setAuthInitialStep] = useState<'EMAIL' | 'OTP' | 'REGISTER'>('EMAIL');
   const [authInitialEmail, setAuthInitialEmail] = useState("");
   const [authInitialName, setAuthInitialName] = useState("");
+  const [authMessage, setAuthMessage] = useState<string | null>(null);
+  /** Blocks openAuth URL from reopening the modal after a single dismiss click */
+  const dismissedAuthKeyRef = useRef<string | null>(null);
+
+  const getAuthOpenKey = (params: URLSearchParams) =>
+    params.get('authTs') ||
+    `${params.get('next') || ''}|${params.get('authReason') || ''}|open`;
+
+  const openAuthModal = (message: string | null = null) => {
+    dismissedAuthKeyRef.current = null;
+    setAuthMessage(message);
+    setIsAuthOpen(true);
+  };
+
+  /** Close auth and strip openAuth query so dismiss sticks and checkout can reopen it */
+  const handleAuthClose = (options?: { fromSuccess?: boolean }) => {
+    setIsAuthOpen(false);
+    setAuthInitialStep('EMAIL');
+    setAuthInitialEmail("");
+    setAuthInitialName("");
+    setAuthMessage(null);
+
+    // Successful login navigates away; do not clear redirect or rewrite URL here
+    if (options?.fromSuccess) return;
+
+    try {
+      sessionStorage.removeItem('redirectAfterLogin');
+    } catch {
+      // ignore
+    }
+
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('openAuth') === 'true') {
+      // Mark this open request dismissed so sticky query cannot reopen modal
+      dismissedAuthKeyRef.current = getAuthOpenKey(url.searchParams);
+    }
+
+    const authParams = ['openAuth', 'next', 'authReason', 'authTs'];
+    let changed = false;
+    authParams.forEach((param) => {
+      if (url.searchParams.has(param)) {
+        url.searchParams.delete(param);
+        changed = true;
+      }
+    });
+    if (changed) {
+      const nextUrl = url.pathname + (url.search ? url.search : '');
+      // Sync clear first — router.replace alone is async and re-opens modal (needs 2 clicks)
+      window.history.replaceState(window.history.state, '', nextUrl);
+      router.replace(nextUrl, { scroll: false });
+    }
+  };
 
   // 🔹 MOBILE UI STATES
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -120,12 +173,20 @@ const Navbar = () => {
     const searchParams = useSearchParams();
 
     useEffect(() => {
-      if (searchParams.get('openAuth') === 'true') {
-        setIsAuthOpen(true);
-        const next = searchParams.get('next');
-        if (next) {
-          sessionStorage.setItem('redirectAfterLogin', next);
-        }
+      if (searchParams.get('openAuth') !== 'true') return;
+
+      const openKey = getAuthOpenKey(searchParams);
+      // Ignore the same openAuth request the user just dismissed (fixes double-click close)
+      if (dismissedAuthKeyRef.current === openKey) return;
+
+      dismissedAuthKeyRef.current = null;
+      setIsAuthOpen(true);
+      const next = searchParams.get('next');
+      if (next) {
+        sessionStorage.setItem('redirectAfterLogin', next);
+      }
+      if (searchParams.get('authReason') === 'checkout') {
+        setAuthMessage('To proceed with checkout, please login or sign up first.');
       }
     }, [searchParams]);
 
@@ -306,7 +367,7 @@ const Navbar = () => {
                   </button>
                 ) : (
                   <button
-                    onClick={() => setIsAuthOpen(true)}
+                    onClick={() => openAuthModal()}
                     className="text-black p-1 hover:opacity-60 transition-opacity"
                     aria-label="Login Account"
                   >
@@ -422,7 +483,7 @@ const Navbar = () => {
                 ) : (
                   /* 🔹 LOGGED OUT: Outline Icon */
                   <button
-                    onClick={() => setIsAuthOpen(true)}
+                    onClick={() => openAuthModal()}
                     className="text-black p-1 hover:opacity-60 transition-opacity"
                     aria-label="Login Account"
                   >
@@ -604,7 +665,7 @@ const Navbar = () => {
                   type="button"
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    setIsAuthOpen(true);
+                    openAuthModal();
                   }}
                   className="w-full bg-black text-white py-4 text-[10px] font-black uppercase tracking-[0.25em] hover:bg-gray-800 transition-colors"
                 >
@@ -619,21 +680,12 @@ const Navbar = () => {
       {/* 🔹 AUTH MODAL COMPONENT */}
       <AuthModal
         isOpen={isAuthOpen}
-        onClose={() => {
-          setIsAuthOpen(false);
-          setAuthInitialStep('EMAIL'); // Reset on close
-          setAuthInitialEmail("");
-          setAuthInitialName("");
-        }}
+        onClose={handleAuthClose}
         initialStep={authInitialStep}
         initialEmail={authInitialEmail}
         initialName={authInitialName}
+        message={authMessage}
       />
-      {/* setAuthInitialEmail("");
-        }}
-      initialStep={authInitialStep}
-      initialEmail={authInitialEmail}
-      /> */}
     </>
   );
 };

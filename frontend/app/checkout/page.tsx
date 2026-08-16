@@ -38,8 +38,8 @@ export default function CheckoutPage() {
       const { data: { session } } = await supabase.auth.getSession();
 
       if (!session) {
-        // If no session, redirect to login with this page as the target
-        router.push('/?openAuth=true&next=/checkout');
+        // Stay on cart with auth modal — closing must not strand user on home
+        router.push('/cart?openAuth=true&next=/checkout&authReason=checkout');
         return;
       }
 

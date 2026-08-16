@@ -75,12 +75,13 @@ export default function CartPage() {
   const grandTotal = finalTotal;
 
   const handleCheckout = () => {
-    startLoading();
     if (!user) {
-      router.push('/cart?openAuth=true&next=/checkout');
-    } else {
-      router.push('/checkout');
+      // authTs forces searchParams to change so the modal reopens every checkout click
+      router.push(`/cart?openAuth=true&next=/checkout&authReason=checkout&authTs=${Date.now()}`);
+      return;
     }
+    startLoading();
+    router.push('/checkout');
   };
 
   if (cartItems.length === 0) {
