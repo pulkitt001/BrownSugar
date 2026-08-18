@@ -1,5 +1,10 @@
 export const heroSlides = [
-  
+  {
+    image: "/BS_assets/BANNER.webp",
+    title: "Dermatologist Tested Skincare For Raksha Bandhan special",
+    subtitle: "Formulated for Indian skin",
+    durationMs: 8000,
+  },
   {
     image: "/BS_assets/HS1.jpg",
     title: "Dermatologist Tested Skincare",

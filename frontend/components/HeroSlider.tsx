@@ -12,18 +12,27 @@ export default function HeroSlider() {
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Function to handle automatic sliding
-  const startSlider = () => {
-    if (timeoutRef.current) clearInterval(timeoutRef.current);
-    timeoutRef.current = setInterval(() => {
-      nextSlide();
-    }, 5000);
+  const getSlideDuration = (index: number) => {
+    const slideIndex = index >= heroSlides.length ? 0 : index;
+    return heroSlides[slideIndex]?.durationMs ?? 5000;
   };
 
+  const nextSlide = () => {
+    setIsTransitioning(true);
+    setCurrent((prev) => prev + 1);
+  };
+
+  // Auto-advance using this slide's duration (new banner stays 8s)
   useEffect(() => {
-    startSlider();
-    return () => { if (timeoutRef.current) clearInterval(timeoutRef.current); };
-  }, []);
+    if (current === slidesWithClone.length - 1) return;
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      nextSlide();
+    }, getSlideDuration(current));
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, [current, slidesWithClone.length]);
 
   // Handle the "Jump" from clone back to real first slide for seamlessness
   useEffect(() => {
@@ -35,12 +44,6 @@ export default function HeroSlider() {
       return () => clearTimeout(timer);
     }
   }, [current, slidesWithClone.length]);
-
-  const nextSlide = () => {
-    setIsTransitioning(true);
-    setCurrent((prev) => prev + 1);
-    startSlider(); // Reset timer on manual click
-  };
 
   const prevSlide = () => {
     setIsTransitioning(true);
@@ -55,7 +58,6 @@ export default function HeroSlider() {
     } else {
       setCurrent((prev) => prev - 1);
     }
-    startSlider(); // Reset timer on manual click
   };
 
   // --- TOUCH SWIPE EVENT HANDLERS ---
@@ -144,7 +146,6 @@ export default function HeroSlider() {
                 onClick={() => {
                   setIsTransitioning(true);
                   setCurrent(index);
-                  startSlider();
                 }}
                 className={`h-[2px] transition-all duration-500 ${
                   isActive ? "w-10 bg-black" : "w-3 bg-gray-300 hover:bg-gray-400"
