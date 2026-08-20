@@ -32,7 +32,9 @@ export default function ProductCard({
   const { addToCart, cartItems, updateQuantity } = useCart();
   const [currentIdx, setCurrentIdx] = useState(0);
 
-  const displayMrp = mrp ? Number(mrp) : Number(price) + 300;
+  const sellingPrice = Number(price);
+  const displayMrp = mrp ? Number(mrp) : sellingPrice + 300;
+  const discount = displayMrp > sellingPrice ? Math.round(((displayMrp - sellingPrice) / displayMrp) * 100) : 0;
 
   // Check if item is already in cart to toggle UI
   const cartItem = cartItems.find((item) => item.slug === slug);
@@ -53,6 +55,17 @@ export default function ProductCard({
 
       {/* IMAGE SECTION */}
       <div className="relative group w-full aspect-[4/5] bg-[#FBFBFB] overflow-hidden border-b border-gray-100">
+        {discount > 0 && (
+          <div className="absolute top-3 left-0 z-20 pointer-events-none">
+            <div className="relative bg-[#E8F5E9] text-[#2E7D32] text-[13px] sm:text-[14px] font-bold tracking-wide pl-3.5 pr-4 py-1.5 sm:py-2 rounded-r-md shadow-[0_2px_8px_rgba(46,125,50,0.18)] ring-1 ring-[#C8E6C9]">
+              {discount}% OFF
+              <span
+                className="absolute left-0 -bottom-[5px] w-0 h-0 border-t-[5px] border-t-[#A5D6A7] border-r-[5px] border-r-transparent"
+                aria-hidden
+              />
+            </div>
+          </div>
+        )}
         <Link href={`/product/${slug}`} className="block h-full">
           <div
             className="flex h-full transition-transform duration-500 ease-in-out"
