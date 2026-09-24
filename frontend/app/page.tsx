@@ -22,14 +22,19 @@ export default async function Home() {
     products = fallbackProducts;
   }
 
-  // Fetch Concerns Server-Side
-  let { data: concernsData } = await supabase
-    .from('concerns')
-    .select('id, name, image_url')
+  // Fetch categories server-side.
+  const { data: categoriesData, error: categoriesError } = await supabase
+    .from('categories')
+    .select('id, name, image_url, product_ids')
     .order('created_at', { ascending: true });
 
-  // Filter out 'acne' as requested previously
-  const concerns = concernsData ? concernsData.filter(c => c.name.toLowerCase() !== 'acne') : [];
+  if (categoriesError) {
+    console.error('Failed to load categories:', categoriesError);
+  }
+
+  const categories = (categoriesData || []).filter((category) =>
+    Boolean(category.image_url && String(category.image_url).trim())
+  );
 
   // Fetch Approved Reviews to calculate dynamic stars
   const { data: reviews } = await supabase.from('reviews').select('product_id, rating').eq('status', 'approved');
@@ -50,5 +55,5 @@ export default async function Home() {
     });
   }
 
-  return <HomeClient initialProducts={products} initialConcerns={concerns} />;
+  return <HomeClient initialProducts={products} initialCategories={categories} />;
 }

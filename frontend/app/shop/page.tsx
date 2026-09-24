@@ -4,21 +4,28 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: "Shop All Clinical Kits | Brownsugar",
-  description: "Explore our range of high-potency facial kits, formulated with pure actives to deliver visible results for every skin concern.",
+  description: "Explore our range of high-potency facial kits, formulated with pure actives to deliver visible results across every category.",
 };
 
 // 🔹 SERVER COMPONENT FOR FASTEST CATALOG LOAD
 export const dynamic = 'force-dynamic'; // Ensures admin price changes reflect instantly
 export default async function ShopPage() {
   // Fetch ALL products for instantaneous client-side filtering without round-trips
-  let { data: products } = await supabase.from('products').select('*');
+  let { data: products, error: productsError } = await supabase.from('products').select('*');
+  if (productsError) {
+    console.error('Failed to load products:', productsError);
+  }
   products = products || [];
-  
-  // Fetch ALL concerns
-  const { data: concernsData } = await supabase.from('concerns').select('id, name, product_ids');
-  
-  // Filter out any concerns like 'Acne' that are hidden globally
-  const concerns = concernsData ? concernsData.filter(c => c.name.toLowerCase() !== 'acne') : [];
+
+  // Fetch categories and their product mappings.
+  const { data: categoriesData, error: categoriesError } = await supabase
+    .from('categories')
+    .select('id, name, product_ids')
+    .order('created_at', { ascending: true });
+  if (categoriesError) {
+    console.error('Failed to load categories:', categoriesError);
+  }
+  const categories = categoriesData || [];
 
   // Fetch Approved Reviews to calculate dynamic stars
   const { data: reviews } = await supabase.from('reviews').select('product_id, rating').eq('status', 'approved');
@@ -41,5 +48,5 @@ export default async function ShopPage() {
     }
   });
 
-  return <ShopClient initialProducts={products} concerns={concerns} />;
+  return <ShopClient initialProducts={products} categories={categories} />;
 }

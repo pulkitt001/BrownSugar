@@ -13,10 +13,11 @@ const Navbar = () => {
   const router = useRouter();
   const { cartCount } = useCart();
 
+  const [hasVisibleCategories, setHasVisibleCategories] = useState(false);
   const navItems = [
     { name: 'Home', href: '/' },
     { name: 'Best Sellers', href: '/#best-sellers' },
-    { name: 'Concerns', href: '/#concerns' },
+    ...(hasVisibleCategories ? [{ name: 'Categories', href: '/#categories' }] : []),
     { name: 'Blogs', href: '/blogs' },
     { name: 'About Us', href: '/about' },
   ];
@@ -111,6 +112,13 @@ const Navbar = () => {
       }
     };
     fetchSearchProducts();
+
+    const fetchVisibleCategories = async () => {
+      const { data } = await supabase.from('categories').select('image_url');
+      const visible = (data || []).some((category) => Boolean(category.image_url && String(category.image_url).trim()));
+      setHasVisibleCategories(visible);
+    };
+    fetchVisibleCategories();
   }, []);
 
   // 🔹 LIVE SEARCH LOGIC

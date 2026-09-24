@@ -1,18 +1,17 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
-import Link from "next/link"; // ADDED THIS IMPORT
+import Link from "next/link";
 import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
-import { products as fallbackProducts } from "@/data/products";
-import { supabase } from "@/lib/supabase";
 
-export default function HomeClient({ initialProducts, initialConcerns }: { initialProducts: any[], initialConcerns: any[] }) {
+export default function HomeClient({ initialProducts, initialCategories }: { initialProducts: any[], initialCategories: any[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [homeProducts, setHomeProducts] = useState<any[]>(initialProducts);
-  const [concerns, setConcerns] = useState<any[]>(initialConcerns);
-  const [concernsLoading, setConcernsLoading] = useState(false);
+  const categories = (initialCategories || []).filter((category) =>
+    Boolean(category?.image_url && String(category.image_url).trim())
+  );
   // 🔹 Future-safe: video story content lives in data, not markup
   const videoStories = [
     {
@@ -48,28 +47,35 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
 
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  // --- NEW: State & Ref for Concerns Slider ---
-  const concernsScrollRef = useRef<HTMLDivElement>(null);
-  const [concernsScrollProgress, setConcernsScrollProgress] = useState(0);
+  const categoriesScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollCategoriesLeft, setCanScrollCategoriesLeft] = useState(false);
+  const [canScrollCategoriesRight, setCanScrollCategoriesRight] = useState(true);
+  const [categoriesScrollProgress, setCategoriesScrollProgress] = useState(0);
+
+  const updateSlider = (
+    element: HTMLDivElement,
+    setLeft: (value: boolean) => void,
+    setRight: (value: boolean) => void,
+    setProgress: (value: number) => void,
+  ) => {
+    const { scrollLeft, scrollWidth, clientWidth } = element;
+    setLeft(scrollLeft > 0);
+    setRight(scrollLeft + clientWidth < scrollWidth - 1);
+    const maxScroll = scrollWidth - clientWidth;
+    setProgress(maxScroll > 0 ? scrollLeft / maxScroll : 0);
+  };
 
   const checkScroll = () => {
-    // Best Sellers Slider
     if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 0);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
-
-      const maxScroll = scrollWidth - clientWidth;
-      const progress = maxScroll > 0 ? scrollLeft / maxScroll : 0;
-      setScrollProgress(progress);
+      updateSlider(scrollRef.current, setCanScrollLeft, setCanScrollRight, setScrollProgress);
     }
-
-    // Concerns Slider
-    if (concernsScrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = concernsScrollRef.current;
-      const maxScroll = scrollWidth - clientWidth;
-      const progress = maxScroll > 0 ? scrollLeft / maxScroll : 0;
-      setConcernsScrollProgress(progress);
+    if (categoriesScrollRef.current) {
+      updateSlider(
+        categoriesScrollRef.current,
+        setCanScrollCategoriesLeft,
+        setCanScrollCategoriesRight,
+        setCategoriesScrollProgress,
+      );
     }
   };
 
@@ -78,7 +84,7 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
   useEffect(() => {
     checkScroll();
     const bRef = scrollRef.current;
-    const cRef = concernsScrollRef.current;
+    const cRef = categoriesScrollRef.current;
 
     bRef?.addEventListener("scroll", checkScroll);
     cRef?.addEventListener("scroll", checkScroll);
@@ -89,12 +95,12 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
       cRef?.removeEventListener("scroll", checkScroll);
       window.removeEventListener("resize", checkScroll);
     };
-  }, [homeProducts, concerns]);
+  }, [homeProducts, categories]);
 
-  const scroll = (dir: "left" | "right") => {
-    if (!scrollRef.current) return;
-    scrollRef.current.scrollBy({
-      left: dir === "left" ? -scrollRef.current.clientWidth : scrollRef.current.clientWidth,
+  const scrollRow = (ref: React.RefObject<HTMLDivElement | null>, dir: "left" | "right") => {
+    if (!ref.current) return;
+    ref.current.scrollBy({
+      left: dir === "left" ? -ref.current.clientWidth : ref.current.clientWidth,
       behavior: "smooth",
     });
   };
@@ -116,7 +122,7 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
 
         {/* ⬅ LEFT ARROW */}
         <button
-          onClick={() => scroll("left")}
+          onClick={() => scrollRow(scrollRef, "left")}
           disabled={!canScrollLeft}
           className={`absolute left-4 top-[55%] -translate-y-1/2 z-40 bg-white border p-3 rounded-full hidden lg:flex transition-all
             ${canScrollLeft ? "hover:bg-black hover:text-white shadow-md border-gray-200" : "opacity-10 cursor-not-allowed border-gray-100"}`}
@@ -149,7 +155,7 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
 
         {/* ➡ RIGHT ARROW */}
         <button
-          onClick={() => scroll("right")}
+          onClick={() => scrollRow(scrollRef, "right")}
           disabled={!canScrollRight}
           className={`absolute right-4 top-[55%] -translate-y-1/2 z-40 bg-white border p-3 rounded-full hidden lg:flex transition-all
             ${canScrollRight ? "hover:bg-black hover:text-white shadow-md border-gray-200" : "opacity-10 cursor-not-allowed border-gray-100"}`}
@@ -181,70 +187,72 @@ export default function HomeClient({ initialProducts, initialConcerns }: { initi
         </div>
       </section>
 
-      {/* DYNAMIC SHOP BY CONCERNS SECTION */}
-      <section id="concerns" className="py-12 md:py-16 px-4 md:px-10 max-w-[1440px] mx-auto scroll-mt-28">
-        <h2 className="text-3xl font-bold tracking-tight mb-8 md:mb-10 text-center md:text-left">
-          Shop by Concerns
-        </h2>
-
-        {concernsLoading ? (
-          <div className="flex justify-center py-10">
-            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-black"></div>
-          </div>
-        ) : concerns.length === 0 ? (
-          <div className="text-center py-10 text-gray-400">
-            No concerns available at the moment.
-          </div>
-        ) : (
-          <>
-            <div
-              ref={concernsScrollRef}
-              className="flex flex-nowrap md:justify-center gap-4 md:gap-6 overflow-x-auto md:overflow-hidden scrollbar-hide snap-x md:snap-none snap-mandatory pb-6 px-1"
+      {categories.length > 0 && (
+      <section id="categories" className="relative py-16 px-4 md:px-10 max-w-[1440px] mx-auto scroll-mt-28">
+        <div className="mb-10 text-center">
+          <h2 className="text-[20px] font-black tracking-tighter uppercase">
+            Categories
+          </h2>
+          <p className="text-[11px] text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
+            Shop by collection
+          </p>
+        </div>
+            <button
+              onClick={() => scrollRow(categoriesScrollRef, "left")}
+              disabled={!canScrollCategoriesLeft}
+              className={`absolute left-4 top-[55%] -translate-y-1/2 z-40 bg-white border p-3 rounded-full hidden lg:flex transition-all
+                ${canScrollCategoriesLeft ? "hover:bg-black hover:text-white shadow-md border-gray-200" : "opacity-10 cursor-not-allowed border-gray-100"}`}
             >
-              {concerns.map((concern) => (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+
+            <div
+              ref={categoriesScrollRef}
+              className="flex flex-nowrap items-start gap-4 md:gap-6 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-6"
+            >
+              {categories.map((category) => (
                 <Link
-                  key={concern.id}
-                  href={`/shop?concern_id=${concern.id}&concern_name=${encodeURIComponent(concern.name)}`}
-                  className="
-                              group flex flex-col items-center justify-center
-                              min-w-[calc(50%-8px)] 
-                              md:min-w-[calc(33.3333%-16px)] 
-                              lg:min-w-[calc(25%-18px)] 
-                              snap-start
-                          "
+                  key={category.id}
+                  href={`/shop?category_id=${category.id}&category_name=${encodeURIComponent(category.name)}`}
+                  className="group flex w-[168px] sm:w-[210px] md:w-[250px] lg:w-[300px] shrink-0 flex-col items-center snap-start"
                 >
-                  <div className="w-[85%] md:w-[80%] aspect-square relative bg-transparent overflow-hidden mb-4">
-                    {concern.image_url ? (
-                      <img
-                        src={concern.image_url}
-                        alt={concern.name}
-                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700 ease-in-out"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-300">
-                        No Image
-                      </div>
-                    )}
+                  <div className="relative mb-4 aspect-square w-full overflow-hidden bg-transparent">
+                    <img
+                      src={category.image_url}
+                      alt={category.name}
+                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
+                    />
                   </div>
                   <p className="text-sm font-medium text-center text-gray-800 group-hover:underline underline-offset-4 decoration-1">
-                    {concern.name}
+                    {category.name}
                   </p>
                 </Link>
               ))}
             </div>
 
-            {/* PROGRESS BAR INDICATOR FOR CONCERNS */}
-            <div className="max-w-[200px] mx-auto mt-2 md:mt-4 md:hidden">
+            <button
+              onClick={() => scrollRow(categoriesScrollRef, "right")}
+              disabled={!canScrollCategoriesRight}
+              className={`absolute right-4 top-[55%] -translate-y-1/2 z-40 bg-white border p-3 rounded-full hidden lg:flex transition-all
+                ${canScrollCategoriesRight ? "hover:bg-black hover:text-white shadow-md border-gray-200" : "opacity-10 cursor-not-allowed border-gray-100"}`}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+
+            <div className="max-w-[200px] mx-auto mt-6 md:mt-8">
               <div className="h-[2px] w-full bg-gray-200 relative overflow-hidden">
                 <div
                   className="absolute top-0 left-0 h-full w-[30%] bg-black transition-transform duration-300 ease-out"
-                  style={{ transform: `translateX(${concernsScrollProgress * (100 / 0.3 - 100)}%)` }}
+                  style={{ transform: `translateX(${categoriesScrollProgress * (100 / 0.3 - 100)}%)` }}
                 />
               </div>
             </div>
-          </>
-        )}
       </section>
+      )}
 
       {/* VIDEO STORIES SECTION (dynamic, card-style zig-zag layout) */}
       <section className="bg-black text-white py-20 overflow-hidden">

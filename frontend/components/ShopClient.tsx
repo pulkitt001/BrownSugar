@@ -15,26 +15,30 @@ interface Product {
   [key: string]: any;
 }
 
-function ShopContent({ initialProducts, concerns }: { initialProducts: Product[], concerns: { id: string, name: string, product_ids: string[] }[] }) {
-  const searchParams = useSearchParams();
-  const initialConcernId = searchParams.get('concern_id');
-  const initialConcernName = searchParams.get('concern_name');
+type Category = { id: string; name: string; product_ids: string[] };
 
-  const [activeConcernId, setActiveConcernId] = useState<string>(initialConcernId || 'All');
+function ShopContent({ initialProducts, categories }: { initialProducts: Product[], categories: Category[] }) {
+  const searchParams = useSearchParams();
+  const initialCategoryId = searchParams.get('category_id');
+  const initialCategoryName = searchParams.get('category_name');
+
+  const [activeCategoryId, setActiveCategoryId] = useState<string>(initialCategoryId || 'All');
   const [displayedProducts, setDisplayedProducts] = useState<Product[]>(initialProducts);
 
   useEffect(() => {
-    if (activeConcernId === 'All') {
+    if (activeCategoryId === 'All') {
       setDisplayedProducts(initialProducts);
     } else {
-      const activeConcern = concerns.find(c => c.id === activeConcernId);
-      if (activeConcern && activeConcern.product_ids) {
-        setDisplayedProducts(initialProducts.filter(p => activeConcern.product_ids.includes(p.id)));
+      const activeCategory = categories.find(category => category.id === activeCategoryId);
+      if (activeCategory?.name.toLowerCase() === "all products") {
+        setDisplayedProducts(initialProducts);
+      } else if (activeCategory && activeCategory.product_ids) {
+        setDisplayedProducts(initialProducts.filter(p => activeCategory.product_ids.includes(p.id)));
       } else {
         setDisplayedProducts([]);
       }
     }
-  }, [activeConcernId, initialProducts, concerns]);
+  }, [activeCategoryId, initialProducts, categories]);
 
   return (
       <>
@@ -43,40 +47,40 @@ function ShopContent({ initialProducts, concerns }: { initialProducts: Product[]
           Professional Range
         </h2>
         <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-6">
-          {activeConcernId !== 'All' 
-              ? concerns.find(c => c.id === activeConcernId)?.name || initialConcernName || 'The Clinical Collection' 
+          {activeCategoryId !== 'All'
+              ? categories.find(category => category.id === activeCategoryId)?.name || initialCategoryName || 'The Clinical Collection'
               : 'The Clinical Collection'}
         </h1>
         <p className="max-w-2xl text-sm md:text-base text-gray-500 font-medium leading-relaxed">
           Explore our range of high-potency facial kits, formulated with pure actives to deliver
-          visible results for every skin concern.
+          visible results for every skincare need.
         </p>
       </header>
 
       <div className="flex items-center gap-4 overflow-x-auto pb-8 mb-12 scrollbar-hide border-b border-gray-100">
         <span className="text-[10px] font-black uppercase tracking-widest shrink-0 text-black">
-          Filter By Concern:
+          Filter By Category:
         </span>
         <div className="flex gap-2">
             <button
-              onClick={() => setActiveConcernId('All')}
-              className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-full border transition-all whitespace-nowrap ${activeConcernId === 'All'
+              onClick={() => setActiveCategoryId('All')}
+              className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-full border transition-all whitespace-nowrap ${activeCategoryId === 'All'
                 ? "bg-black text-white border-black"
                 : "bg-white text-gray-400 border-gray-200 hover:border-black hover:text-black"
                 }`}
             >
               All
             </button>
-          {concerns.map((cat) => (
+          {categories.map((category) => (
             <button
-              key={cat.id}
-              onClick={() => setActiveConcernId(cat.id)}
-              className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-full border transition-all whitespace-nowrap ${activeConcernId === cat.id
+              key={category.id}
+              onClick={() => setActiveCategoryId(category.id)}
+              className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-full border transition-all whitespace-nowrap ${activeCategoryId === category.id
                 ? "bg-black text-white border-black"
                 : "bg-white text-gray-400 border-gray-200 hover:border-black hover:text-black"
                 }`}
             >
-              {cat.name}
+              {category.name}
             </button>
           ))}
         </div>
@@ -96,7 +100,7 @@ function ShopContent({ initialProducts, concerns }: { initialProducts: Product[]
             No products found in this category.
           </p>
           <button
-            onClick={() => setActiveConcernId('All')}
+            onClick={() => setActiveCategoryId('All')}
             className="mt-6 text-[10px] font-black uppercase border-b border-black"
           >
             Show All Products
@@ -107,7 +111,7 @@ function ShopContent({ initialProducts, concerns }: { initialProducts: Product[]
   );
 }
 
-export default function ShopClient({ initialProducts, concerns }: { initialProducts: Product[], concerns: { id: string, name: string, product_ids: string[] }[] }) {
+export default function ShopClient({ initialProducts, categories }: { initialProducts: Product[], categories: Category[] }) {
   return (
     <main className="w-full max-w-[1440px] mx-auto px-4 md:px-10 py-10 md:py-24 bg-white text-black selection:bg-black selection:text-white">
         <Suspense fallback={
@@ -116,7 +120,7 @@ export default function ShopClient({ initialProducts, concerns }: { initialProdu
                 <p className="text-[11px] font-black uppercase tracking-[0.3em] text-gray-400">Loading Shop Filters...</p>
             </div>
         }>
-            <ShopContent initialProducts={initialProducts} concerns={concerns} />
+            <ShopContent initialProducts={initialProducts} categories={categories} />
         </Suspense>
 
       <section className="mt-32 pt-20 border-t border-gray-100 grid grid-cols-1 md:grid-cols-3 gap-12 text-center">
