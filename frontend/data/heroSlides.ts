@@ -1,4 +1,11 @@
-export const heroSlides = [
+export type HeroSlide = {
+  image: string;
+  title: string;
+  subtitle: string;
+  durationMs?: number;
+};
+
+export const heroSlides: HeroSlide[] = [
 
   {
     image: "/BS_assets/HS1.jpg",
