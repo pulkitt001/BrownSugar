@@ -5,6 +5,8 @@ export type HeroSlide = {
   durationMs?: number;
 };
 
+
+
 export const heroSlides: HeroSlide[] = [
 
   {
