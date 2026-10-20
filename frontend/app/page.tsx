@@ -32,9 +32,30 @@ export default async function Home() {
     console.error('Failed to load categories:', categoriesError);
   }
 
-  const categories = (categoriesData || []).filter((category) =>
-    Boolean(category.image_url && String(category.image_url).trim())
-  );
+  // Create a product map to find images for categories without explicit cover images
+  const productMap = new Map((products || []).map((p: any) => [p.id, p]));
+
+  const categories = (categoriesData || []).map((category: any) => {
+    let img = category.image_url ? String(category.image_url).trim().replace(/\\/g, '/') : '';
+    // If no cover image uploaded, use the first product image mapped to this category
+    if (!img && Array.isArray(category.product_ids) && category.product_ids.length > 0) {
+      for (const pid of category.product_ids) {
+        const prod = productMap.get(pid);
+        if (prod && Array.isArray(prod.images) && prod.images.length > 0 && prod.images[0]) {
+          img = String(prod.images[0]).replace(/\\/g, '/');
+          break;
+        }
+      }
+    }
+    // Fallback to the first available product image or asset logo if still empty
+    if (!img && products && products.length > 0 && products[0]?.images?.[0]) {
+      img = String(products[0].images[0]).replace(/\\/g, '/');
+    }
+    return {
+      ...category,
+      image_url: img || '/BS_assets/BS_LOGO.PNG',
+    };
+  });
 
   // Fetch Approved Reviews to calculate dynamic stars
   const { data: reviews } = await supabase.from('reviews').select('product_id, rating').eq('status', 'approved');

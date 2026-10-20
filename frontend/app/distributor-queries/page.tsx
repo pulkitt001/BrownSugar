@@ -16,7 +16,8 @@ export default function DistributorQueriesPage() {
     country: "",
     state: "",
     city: "",
-    message: ""
+    message: "",
+    website_url: "" // Honeypot field for anti-bot spam
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,19 +60,61 @@ export default function DistributorQueriesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSubmitError("");
+
+    // 🔹 1. Honeypot check (Bots fill hidden fields automatically)
+    if (formData.website_url && formData.website_url.trim().length > 0) {
+      console.warn('[Distributor] Bot submission trapped via honeypot');
+      setSubmitSuccess(true);
+      return;
+    }
+
+    // 🔹 2. Input validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email.trim())) {
+      setSubmitError("Please provide a valid email address.");
+      return;
+    }
+
+    if (formData.message.trim().length < 10) {
+      setSubmitError("Please provide a message with at least 10 characters.");
+      return;
+    }
+
+    // 🔹 3. Submission cooldown / rate-limit check (15 seconds)
+    const lastSubmit = sessionStorage.getItem("last_distributor_submit");
+    const now = Date.now();
+    if (lastSubmit && now - parseInt(lastSubmit, 10) < 15000) {
+      setSubmitError("Please wait a few seconds before submitting another inquiry.");
+      return;
+    }
+
+    setIsSubmitting(true);
     setSubmitSuccess(false);
 
     try {
+      const payload = {
+        first_name: formData.first_name.trim(),
+        last_name: formData.last_name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone?.trim() || null,
+        company_name: formData.company_name?.trim() || null,
+        country: formData.country.trim(),
+        state: formData.state?.trim() || null,
+        city: formData.city?.trim() || null,
+        message: formData.message.trim(),
+        status: 'pending'
+      };
+
       const { error } = await supabase
         .from('distributor_queries')
-        .insert([formData]);
+        .insert([payload]);
 
       if (error) {
         throw error;
       }
 
+      sessionStorage.setItem("last_distributor_submit", String(now));
       setSubmitSuccess(true);
       setFormData({
         first_name: "",
@@ -82,7 +125,8 @@ export default function DistributorQueriesPage() {
         country: "",
         state: "",
         city: "",
-        message: ""
+        message: "",
+        website_url: ""
       });
     } catch (err: any) {
       console.error("Error submitting query:", err);
@@ -187,6 +231,17 @@ export default function DistributorQueriesPage() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-8">
+                  {/* Honeypot field for anti-bot spam */}
+                  <input
+                    type="text"
+                    name="website_url"
+                    value={formData.website_url}
+                    onChange={handleInputChange}
+                    className="hidden"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                  />
                   {submitError && (
                     <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-sm text-sm">
                       {submitError}

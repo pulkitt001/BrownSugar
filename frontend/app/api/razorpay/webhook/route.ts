@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { createClient } from '@supabase/supabase-js';
-
-// Webhooks use service role to bypass RLS since the browser/user isn't making the request.
-const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import { getAdminSupabase, deductInventory } from '@/lib/order-validator';
+import { createShiprocketOrder } from '@/lib/shiprocket';
 
 export async function POST(req: NextRequest) {
     try {
@@ -14,9 +9,9 @@ export async function POST(req: NextRequest) {
         const signature = req.headers.get('x-razorpay-signature');
         const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
-        // If Webhook secret isn't configured, silently accept to not retry loop
+        // If Webhook secret isn't configured, warn clearly
         if (!webhookSecret) {
-            console.warn('[Razorpay Webhook] Webhook secret not configured. Ignoring request. Please configure RAZORPAY_WEBHOOK_SECRET in your environment.');
+            console.warn('[Razorpay Webhook] Webhook secret not configured in RAZORPAY_WEBHOOK_SECRET. Ignoring request.');
             return NextResponse.json({ success: true, message: 'Unconfigured secret' });
         }
 
@@ -24,22 +19,30 @@ export async function POST(req: NextRequest) {
              return NextResponse.json({ error: 'Missing Signature' }, { status: 400 });
         }
 
-        // Validate signature
+        // Validate signature using constant-time comparison
         const expectedSignature = crypto
             .createHmac('sha256', webhookSecret)
             .update(bodyText)
             .digest('hex');
 
-        if (expectedSignature !== signature) {
-            console.error('[Razorpay Webhook] Invalid signature!');
+        const signatureBuffer = Buffer.from(signature, 'utf-8');
+        const expectedBuffer = Buffer.from(expectedSignature, 'utf-8');
+
+        const isSignatureValid = signatureBuffer.length === expectedBuffer.length &&
+            crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
+
+        if (!isSignatureValid) {
+            console.error('[Razorpay Webhook] Invalid signature mismatch!');
             return NextResponse.json({ error: 'Invalid Signature' }, { status: 400 });
         }
 
         const event = JSON.parse(bodyText);
+        const supabaseAdmin = getAdminSupabase();
 
-        // Only handle specific events
+        // Handle payment capture / order paid events
         if (event.event === 'order.paid' || event.event === 'payment.captured') {
-            let razorpay_order_id, razorpay_payment_id;
+            let razorpay_order_id: string | undefined;
+            let razorpay_payment_id: string | undefined;
 
             if (event.event === 'order.paid') {
                 const orderEntity = event.payload?.order?.entity;
@@ -57,20 +60,60 @@ export async function POST(req: NextRequest) {
             if (razorpay_order_id) {
                  console.log(`[Razorpay Webhook] Received ${event.event} for order ${razorpay_order_id}`);
                  
-                 // Update the pending order asynchronously
-                 const { error } = await supabaseAdmin
+                 // Fetch the order to check if it was still pending
+                 const { data: existingOrder } = await supabaseAdmin
                     .from('orders')
-                    .update({
-                        status: 'paid',
-                        ...(razorpay_payment_id ? { razorpay_payment_id } : {})
-                    })
+                    .select('*')
                     .eq('razorpay_order_id', razorpay_order_id)
-                    .eq('status', 'pending'); // Ensure we don't accidentally override things if already marked shipped etc.
-                 
-                 if (error) {
-                     console.error(`[Razorpay Webhook] Failed to update pending order ${razorpay_order_id}:`, error);
-                 } else {
-                     console.log(`[Razorpay Webhook] Successfully guaranteed order ${razorpay_order_id} as paid!`);
+                    .maybeSingle();
+
+                 if (existingOrder && existingOrder.status === 'pending') {
+                     // 1. Update order status to paid
+                     await supabaseAdmin
+                        .from('orders')
+                        .update({
+                            status: 'paid',
+                            ...(razorpay_payment_id ? { razorpay_payment_id } : {})
+                        })
+                        .eq('id', existingOrder.id);
+
+                     // 2. Deduct inventory stock if verify was bypassed
+                     if (Array.isArray(existingOrder.items)) {
+                         await deductInventory(existingOrder.items);
+                     }
+
+                     // 3. Sync to Shiprocket if not yet synced
+                     if (!existingOrder.shiprocket_order_id && existingOrder.shipping_address) {
+                         try {
+                             const { data: profile } = await supabaseAdmin
+                                .from('profiles')
+                                .select('*')
+                                .eq('id', existingOrder.user_id)
+                                .maybeSingle();
+
+                             const shiprocketResponse = await createShiprocketOrder(
+                                existingOrder.id,
+                                profile,
+                                existingOrder.shipping_address,
+                                existingOrder.items || [],
+                                existingOrder.amount,
+                                0,
+                                'Prepaid'
+                             );
+
+                             if (shiprocketResponse?.order_id) {
+                                 await supabaseAdmin
+                                    .from('orders')
+                                    .update({
+                                        shiprocket_order_id: String(shiprocketResponse.order_id),
+                                        shiprocket_shipment_id: String(shiprocketResponse.shipment_id)
+                                    })
+                                    .eq('id', existingOrder.id);
+                             }
+                         } catch (shipErr) {
+                             console.error('[Razorpay Webhook] Shiprocket fallback sync error:', shipErr);
+                         }
+                     }
                  }
             }
         }
@@ -82,3 +125,4 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Webhook Error' }, { status: 500 });
     }
 }
+

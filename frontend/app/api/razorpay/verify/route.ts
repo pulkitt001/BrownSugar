@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { createShiprocketOrder } from '@/lib/shiprocket';
+import { deductInventory, getAdminSupabase, validateAndCalculateOrder } from '@/lib/order-validator';
 
 export async function POST(request: NextRequest) {
     try {
@@ -14,49 +15,49 @@ export async function POST(request: NextRequest) {
             currency,
             items,
             shipping_address,
-            shipping_charges
+            shipping_charges,
+            coupon_code
         } = await request.json();
 
         const keySecret = process.env.RAZORPAY_KEY_SECRET;
         if (!keySecret) {
-            console.error("[Razorpay Verify Diagnostic] CRITICAL ERROR: process.env.RAZORPAY_KEY_SECRET is completely missing!");
+            console.error("[Razorpay Verify] CRITICAL ERROR: process.env.RAZORPAY_KEY_SECRET is missing!");
             return NextResponse.json({ error: 'Razorpay secret not configured' }, { status: 500 });
         }
 
-        // Safe mask logging to check if test vs live secret is loaded
-        const maskedSecret = keySecret.substring(0, 4) + '***' + keySecret.substring(keySecret.length - 4);
-        console.log(`[Razorpay Verify Diagnostic] Executing verification using Secret ending in: ${maskedSecret}`);
-
-        // Verify Signature
+        // 1. Constant-Time Signature Verification (prevents timing attacks)
         const bodyStr = razorpay_order_id + "|" + razorpay_payment_id;
         const expectedSignature = crypto
             .createHmac('sha256', keySecret)
             .update(bodyStr.toString())
             .digest('hex');
 
-        console.log("[Razorpay Verify Diagnostic] Generated Signature:", expectedSignature);
-        console.log("[Razorpay Verify Diagnostic] Received Signature:", razorpay_signature);
+        const signatureBuffer = Buffer.from(razorpay_signature || '', 'utf-8');
+        const expectedBuffer = Buffer.from(expectedSignature, 'utf-8');
 
-        if (expectedSignature !== razorpay_signature) {
-            console.error(`[Razorpay Verify Diagnostic] SIGNATURE MISMATCH! The provided secret (${maskedSecret}) did not generate a matching signature. Ensure LIVE secrets are in use if testing LIVE.`);
+        const isSignatureValid = signatureBuffer.length === expectedBuffer.length &&
+            crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
+
+        if (!isSignatureValid) {
+            console.error(`[Razorpay Verify] Signature mismatch!`);
             return NextResponse.json({ error: 'Invalid signature - Keys mismatched or corrupt' }, { status: 400 });
         }
 
-        // Get User
+        // 2. Identify Authenticated User from session
         const cookieStore = await cookies();
-        const supabase = createServerClient(
+        const userClient = createServerClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
             {
                 cookies: {
                     getAll() {
-                        return cookieStore.getAll()
+                        return cookieStore.getAll();
                     },
                     setAll(cookiesToSet) {
                         try {
                             cookiesToSet.forEach(({ name, value, options }) =>
                                 cookieStore.set(name, value, options)
-                            )
+                            );
                         } catch {
                             // Ignored 
                         }
@@ -65,16 +66,18 @@ export async function POST(request: NextRequest) {
             }
         );
 
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { user } } = await userClient.auth.getUser();
 
         if (!user) {
             return NextResponse.json({ error: 'User must be logged in to save order' }, { status: 401 });
         }
 
-        // Check if an order already exists for this razorpay_order_id
-        const { data: existingOrders, error: selectError } = await supabase
+        const adminSupabase = getAdminSupabase();
+
+        // 3. Check if an order already exists for this razorpay_order_id
+        const { data: existingOrders } = await adminSupabase
             .from('orders')
-            .select('id, status')
+            .select('*')
             .eq('razorpay_order_id', razorpay_order_id);
 
         const existingOrder = existingOrders && existingOrders.length > 0 ? existingOrders[0] : null;
@@ -82,60 +85,74 @@ export async function POST(request: NextRequest) {
         let orderData;
 
         if (existingOrder) {
-            // Update the pending order to paid
+            // Update the pending order to paid using admin client (bypasses RLS issues)
             console.log(`[Razorpay Verify] Upgrading existing pending order ${existingOrder.id} to paid`);
-            const { data, error } = await supabase
+            const { data, error } = await adminSupabase
                 .from('orders')
                 .update({
                     status: 'paid',
                     razorpay_payment_id: razorpay_payment_id
                 })
                 .eq('id', existingOrder.id)
-                .select(); // Removed .single() to avoid coercion errors
+                .select();
 
             if (error) {
                 console.error('Error updating existing order:', error);
                 return NextResponse.json({ error: error.message }, { status: 500 });
             }
-            
-            if (!data || data.length === 0) {
-                 console.error('Update returned 0 rows! This usually means Row Level Security (RLS) blocked the UPDATE.');
-                 return NextResponse.json({ error: 'Database security policy blocked the order update. Please run the RLS fix script.' }, { status: 500 });
-            }
             orderData = data[0];
         } else {
             // Save from scratch if pre-save missed it
-            console.log(`[Razorpay Verify] No pending order found. Inserting new order.`);
-            const { data, error } = await supabase
+            console.log(`[Razorpay Verify] No pending order found. Inserting new paid order.`);
+            const validation = await validateAndCalculateOrder(items, coupon_code);
+            const discountMeta = {
+                subtotal: validation.subtotal,
+                discount_amount: validation.discountAmount,
+                coupon_code: validation.couponCode || null,
+                applied_discounts: (validation.appliedDiscounts || []).map((d: any) => ({
+                    id: d.rule.id,
+                    name: d.rule.name,
+                    coupon_code: d.rule.coupon_code || null,
+                    discount_type: d.rule.discount_type,
+                    discount_value: d.rule.discount_value,
+                    amount: d.amount,
+                    type: d.type,
+                })),
+            };
+
+            const enrichedShippingAddress = {
+                ...(shipping_address || {}),
+                order_discounts: discountMeta,
+            };
+
+            const { data, error } = await adminSupabase
                 .from('orders')
                 .insert([{
                     user_id: user.id,
-                    amount: amount,
-                    currency: currency,
+                    amount: validation.valid ? validation.finalTotal : amount,
+                    currency: currency || 'INR',
                     status: 'paid',
                     razorpay_order_id: razorpay_order_id,
                     razorpay_payment_id: razorpay_payment_id,
-                    items: items,
-                    shipping_address: shipping_address
+                    items: validation.valid ? validation.items : items,
+                    shipping_address: enrichedShippingAddress
                 }])
-                .select(); // Removed .single() to avoid coercion errors
+                .select();
 
             if (error) {
-                console.error('Error forcefully inserting order:', error);
+                console.error('Error inserting order:', error);
                 return NextResponse.json({ error: error.message }, { status: 500 });
-            }
-            
-            if (!data || data.length === 0) {
-                 console.error('Insert returned 0 rows! RLS blocked it.');
-                 return NextResponse.json({ error: 'Database security policy blocked the order creation.' }, { status: 500 });
             }
             orderData = data[0];
         }
 
-        // Try Shiprocket Sync
+        // 4. Atomically Deduct Inventory Stock on Confirmed Payment
+        const orderItemsToDeduct = orderData?.items || items || [];
+        await deductInventory(orderItemsToDeduct);
+
+        // 5. Try Shiprocket Sync
         try {
-            // Fetch User Profile for Shiprocket Details
-            const { data: profile } = await supabase
+            const { data: profile } = await adminSupabase
               .from('profiles')
               .select('*')
               .eq('id', user.id)
@@ -144,16 +161,16 @@ export async function POST(request: NextRequest) {
             const shiprocketResponse = await createShiprocketOrder(
               orderData.id,
               profile,
-              shipping_address,
-              items,
-              amount,
-              shipping_charges,
+              shipping_address || orderData.shipping_address,
+              orderItemsToDeduct,
+              orderData.amount || amount,
+              shipping_charges || 0,
               'Prepaid'
             );
 
             // If Shiprocket succeeded, save the IDs to Supabase
             if (shiprocketResponse && shiprocketResponse.order_id) {
-                await supabase
+                await adminSupabase
                     .from('orders')
                     .update({
                         shiprocket_order_id: String(shiprocketResponse.order_id),
@@ -163,7 +180,6 @@ export async function POST(request: NextRequest) {
             }
         } catch (shiprocketError) {
             console.error("Shiprocket integration failed, but order was saved. Error:", shiprocketError);
-            // We don't fail the checkout if Shiprocket fails, just log it. Admin can sync later if needed.
         }
 
         return NextResponse.json({ success: true, order: orderData });
@@ -173,3 +189,4 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
     }
 }
+

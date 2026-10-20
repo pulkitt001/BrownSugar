@@ -33,11 +33,17 @@ export default function ProductReviews({ productId }: { productId: string }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userName || !comment || !productId) return;
+    if (!userName.trim() || !comment.trim() || !productId) return;
     setSubmitStatus("submitting");
 
     const { error } = await supabase.from("reviews").insert([
-      { product_id: productId, user_name: userName, rating, comment }
+      { 
+        product_id: productId, 
+        user_name: userName.trim(), 
+        rating: Math.max(1, Math.min(5, Number(rating))), 
+        comment: comment.trim(),
+        status: 'pending' // Enforce pending status so all reviews require moderation
+      }
     ]);
 
     if (!error) {
@@ -45,11 +51,12 @@ export default function ProductReviews({ productId }: { productId: string }) {
       setUserName("");
       setComment("");
       setRating(5);
-      setTimeout(() => setShowForm(false), 3000);
+      setTimeout(() => setShowForm(false), 3500);
     } else {
       setSubmitStatus("error");
     }
   };
+
 
   // Calculations
   const totalReviews = reviews.length;

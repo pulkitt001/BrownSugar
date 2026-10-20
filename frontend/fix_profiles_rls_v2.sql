@@ -1,6 +1,5 @@
--- RLS FIX V2: "Scorched Earth" Approach
--- This script will dynamically find and DROP ALL policies on the "profiles" table
--- regardless of their names, to ensure no hidden recursion policies remain.
+-- RLS FIX V2: Secure & Production-Ready Profiles Security
+-- Prevents privilege escalation to admin and secures customer PII
 
 DO $$
 DECLARE
@@ -21,9 +20,7 @@ END $$;
 -- Drop the function if it exists to strictly recreate it
 DROP FUNCTION IF EXISTS public.is_admin();
 
--- Re-create the secure function
--- SECURITY DEFINER is crucial here. It runs as the database owner, NOT the user.
--- This bypasses RLS on the 'profiles' table when checking admin status.
+-- Re-create the secure anti-recursion admin check function
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -38,33 +35,55 @@ BEGIN
 END;
 $$;
 
+-- Protect the 'role' column: non-admins cannot change their own role to 'admin'
+CREATE OR REPLACE FUNCTION public.protect_profile_role()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF (OLD.role IS DISTINCT FROM NEW.role) THEN
+    IF NOT (public.is_admin()) THEN
+      NEW.role := OLD.role; -- Silently preserve original role
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_protect_profile_role ON public.profiles;
+CREATE TRIGGER trg_protect_profile_role
+BEFORE UPDATE ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.protect_profile_role();
+
 -- Ensure RLS is enabled
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
--- Re-create SAFE policies
-
--- 1. VIEW: Allow everyone to view profiles (needed for public pages/reviews etc)
--- Conflicting policies usually happen here. We just say "true" to allow reading.
-CREATE POLICY "v2_public_view_profiles" 
+-- 1. VIEW: Users can ONLY view their own profile; Admins can view all profiles
+-- Prevents public scraping of all customer emails, phone numbers, and addresses
+CREATE POLICY "v2_users_view_own" 
 ON public.profiles FOR SELECT 
-USING (true); 
+TO authenticated
+USING (auth.uid() = id OR public.is_admin());
 
--- 2. INSERT: Users can insert their OWN profile
+-- 2. INSERT: Users can insert their OWN profile during registration
 CREATE POLICY "v2_users_insert_own" 
 ON public.profiles FOR INSERT 
+TO authenticated
 WITH CHECK (auth.uid() = id);
 
--- 3. UPDATE: Users can update their OWN profile
+-- 3. UPDATE: Users can update their OWN profile (name, phone, address)
 CREATE POLICY "v2_users_update_own" 
 ON public.profiles FOR UPDATE 
-USING (auth.uid() = id);
+TO authenticated
+USING (auth.uid() = id)
+WITH CHECK (auth.uid() = id);
 
--- 4. ADMIN: Admins can do everything (using the secure anti-recursion function)
+-- 4. ADMIN: Admins can do everything
 CREATE POLICY "v2_admins_manage_all" 
 ON public.profiles FOR ALL 
-USING (is_admin());
+TO authenticated
+USING (public.is_admin());
 
--- 5. STORAGE / AVATARS (If you have a separate table for that, it's fine. 
--- If you are using 'storage.objects', that is separate. This is just for 'public.profiles')
+-- Notify PostgREST to reload schema
+NOTIFY pgrst, 'reload schema';
+
 
 

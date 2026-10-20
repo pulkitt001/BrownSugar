@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { DollarSign, Package, ShoppingBag, Users, Mail, Building, Star, Clock, Eye } from 'lucide-react';
+import { DollarSign, Package, ShoppingBag, Users, Mail, Building, Star, Clock, Eye, Layers } from 'lucide-react';
 import Link from 'next/link';
+
+import { getOrderPlacementDetails, getOrderCancellationDetails } from '@/lib/order-status';
 
 type ActivityType = 'order' | 'message' | 'distributor' | 'review';
 
@@ -13,6 +15,7 @@ interface Activity {
     title: string;
     subtitle: string;
     status: string;
+    badgeClass?: string;
     created_at: string;
     link: string;
 }
@@ -32,8 +35,10 @@ export default function AdminDashboard() {
     const [stats, setStats] = useState({
         totalSales: 0,
         totalOrders: 0,
+        deliveredOrders: 0,
         totalProducts: 0,
-        totalUsers: 0
+        totalUsers: 0,
+        totalCategories: 0,
     });
     const [loading, setLoading] = useState(true);
     const [recentActivities, setRecentActivities] = useState<Activity[]>([]);
@@ -42,7 +47,7 @@ export default function AdminDashboard() {
     useEffect(() => {
         const fetchStats = async () => {
             try {
-                // Fetch Orders
+                // Fetch Orders for revenue calculation
                 const { data: orders, error: ordersError } = await supabase
                     .from('orders')
                     .select('amount, status');
@@ -50,7 +55,10 @@ export default function AdminDashboard() {
                 if (ordersError) console.error("Orders fetch error:", ordersError);
 
                 const totalOrders = orders?.length || 0;
-                const totalSales = orders?.reduce((sum, order) => sum + (Number(order.amount) || 0), 0) || 0;
+                // Only count DELIVERED orders for actual fulfilled revenue
+                const deliveredOrders = orders?.filter((o: any) => o.status === 'delivered') || [];
+                const totalSales = deliveredOrders.reduce((sum: number, order: any) => sum + (Number(order.amount) || 0), 0);
+                const deliveredOrdersCount = deliveredOrders.length;
 
                 // Fetch Products Count
                 const { count: productsCount, error: productsError } = await supabase
@@ -66,11 +74,20 @@ export default function AdminDashboard() {
 
                 if (usersError) console.error("Profiles fetch error:", usersError);
 
+                // Fetch Categories Count
+                const { count: categoriesCount, error: categoriesError } = await supabase
+                    .from('categories')
+                    .select('*', { count: 'exact', head: true });
+
+                if (categoriesError) console.error("Categories fetch error:", categoriesError);
+
                 setStats({
                     totalSales,
                     totalOrders,
+                    deliveredOrders: deliveredOrdersCount,
                     totalProducts: productsCount || 0,
-                    totalUsers: usersCount || 0
+                    totalUsers: usersCount || 0,
+                    totalCategories: categoriesCount || 0,
                 });
 
                 // Fetch Activity Data Parallelly (orders, messages, queries, reviews)
@@ -80,7 +97,7 @@ export default function AdminDashboard() {
                     { data: latestQueries },
                     { data: latestReviews }
                 ] = await Promise.all([
-                    supabase.from('orders').select('id, amount, status, created_at, user_id').order('created_at', { ascending: false }).limit(20),
+                    supabase.from('orders').select('id, amount, status, created_at, user_id, razorpay_order_id, razorpay_payment_id, shipping_address').order('created_at', { ascending: false }).limit(20),
                     supabase.from('contact_messages').select('id, name, email, subject, status, created_at').order('created_at', { ascending: false }).limit(20),
                     supabase.from('distributor_queries').select('id, first_name, last_name, company_name, status, created_at').order('created_at', { ascending: false }).limit(20),
                     supabase.from('reviews').select('id, user_name, comment, rating, status, created_at').order('created_at', { ascending: false }).limit(20)
@@ -88,15 +105,45 @@ export default function AdminDashboard() {
 
                 const activities: Activity[] = [];
 
-                latestOrders?.forEach((o: any) => activities.push({
-                    id: o.id,
-                    type: 'order',
-                    title: `New Order #${o.id.toString().slice(0, 8)}`,
-                    subtitle: `Amount: ₹${o.amount}`,
-                    status: o.status,
-                    created_at: o.created_at,
-                    link: `/admin/orders`
-                }));
+                latestOrders?.forEach((o: any) => {
+                    const placement = getOrderPlacementDetails(o);
+                    const cancellation = getOrderCancellationDetails(o);
+
+                    let statusLabel = o.status;
+                    let badgeClass = 'bg-gray-100 text-gray-700 border-gray-200';
+                    let subtitleText = `Amount: ₹${Number(o.amount || 0).toLocaleString('en-IN')}`;
+
+                    if (!placement.isPlaced) {
+                        statusLabel = 'Not Placed';
+                        badgeClass = 'bg-orange-100 text-orange-800 border-orange-200';
+                        subtitleText = `Amount: ₹${o.amount} • Payment Gateway Incomplete`;
+                    } else if (cancellation) {
+                        statusLabel = cancellation.cancelledBy === 'customer' ? 'Cancelled (Customer)' : 'Cancelled (Admin)';
+                        badgeClass = cancellation.cancelledBy === 'customer' ? 'bg-purple-100 text-purple-800 border-purple-200' : 'bg-rose-100 text-rose-800 border-rose-200';
+                        subtitleText = `Amount: ₹${o.amount} • ${cancellation.label}`;
+                    } else if (o.status === 'delivered') {
+                        statusLabel = 'Delivered';
+                        badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                        subtitleText = `Amount: ₹${o.amount} • Delivered (Realized)`;
+                    } else if (placement.type === 'COD') {
+                        statusLabel = 'COD (Placed)';
+                        badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                    } else if (placement.type === 'PREPAID') {
+                        statusLabel = 'Paid Online';
+                        badgeClass = 'bg-blue-100 text-blue-800 border-blue-200';
+                    }
+
+                    activities.push({
+                        id: o.id,
+                        type: 'order',
+                        title: !placement.isPlaced ? `Incomplete Order #${o.id.toString().slice(0, 8)}` : `Order #${o.id.toString().slice(0, 8)}`,
+                        subtitle: subtitleText,
+                        status: statusLabel,
+                        badgeClass,
+                        created_at: o.created_at,
+                        link: `/admin/orders`
+                    });
+                });
 
                 latestMessages?.forEach((m: any) => activities.push({
                     id: m.id,
@@ -161,14 +208,16 @@ export default function AdminDashboard() {
 
     const statCards = [
         {
-            title: 'Total Revenue',
-            value: `₹${stats.totalSales.toLocaleString()}`,
+            title: 'Actual Revenue',
+            subtitle: `${stats.deliveredOrders} Delivered Orders`,
+            value: `₹${stats.totalSales.toLocaleString('en-IN')}`,
             icon: DollarSign,
-            color: 'bg-green-100 text-green-600',
+            color: 'bg-emerald-100 text-emerald-700',
             link: '/admin/orders'
         },
         {
             title: 'Total Orders',
+            subtitle: `All Orders & Attempts`,
             value: stats.totalOrders,
             icon: Package,
             color: 'bg-blue-100 text-blue-600',
@@ -180,6 +229,13 @@ export default function AdminDashboard() {
             icon: ShoppingBag,
             color: 'bg-purple-100 text-purple-600',
             link: '/admin/products'
+        },
+        {
+            title: 'Categories',
+            value: stats.totalCategories,
+            icon: Layers,
+            color: 'bg-amber-100 text-amber-900',
+            link: '/admin/categories'
         },
         {
             title: 'Customers',
@@ -194,15 +250,18 @@ export default function AdminDashboard() {
         <div className="space-y-6">
             <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 {statCards.map((stat) => (
-                    <Link href={stat.link} key={stat.title} className="bg-white rounded-xl shadow-sm p-6 flex items-center transition-transform hover:scale-105 hover:shadow-md cursor-pointer border border-transparent hover:border-gray-200 block">
-                        <div className={`p-4 rounded-full ${stat.color} mr-4`}>
-                            <stat.icon className="w-6 h-6" />
+                    <Link href={stat.link} key={stat.title} className="bg-white rounded-xl shadow-sm p-5 flex items-center transition-transform hover:scale-105 hover:shadow-md cursor-pointer border border-transparent hover:border-gray-200 block">
+                        <div className={`p-3.5 rounded-full ${stat.color} mr-3.5 shrink-0`}>
+                            <stat.icon className="w-5 h-5" />
                         </div>
-                        <div>
-                            <p className="text-sm font-medium text-gray-500">{stat.title}</p>
+                        <div className="min-w-0">
+                            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider truncate">{stat.title}</p>
                             <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+                            {stat.subtitle && (
+                                <p className="text-[11px] font-semibold text-emerald-700 truncate mt-0.5">{stat.subtitle}</p>
+                            )}
                         </div>
                     </Link>
                 ))}
@@ -233,7 +292,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <div className="text-right flex flex-col items-end gap-1">
                                         <p className="text-[10px] text-gray-400 font-bold uppercase">{formatTimeAgo(activity.created_at)}</p>
-                                        <span className="text-[9px] font-black px-2 py-0.5 inline-block rounded-sm bg-gray-100 text-gray-600 uppercase tracking-widest border border-gray-200">{activity.status}</span>
+                                        <span className={`text-[9px] font-black px-2 py-0.5 inline-block rounded-sm uppercase tracking-widest border ${activity.badgeClass || 'bg-gray-100 text-gray-600 border-gray-200'}`}>{activity.status}</span>
                                     </div>
                                 </Link>
                             ))

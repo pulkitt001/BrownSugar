@@ -2,6 +2,7 @@ import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { validateAndCalculateOrder, getAdminSupabase } from '@/lib/order-validator';
 
 const razorpay = new Razorpay({
     key_id: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!,
@@ -11,17 +12,29 @@ const razorpay = new Razorpay({
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { amount, currency, items, shipping_address, shipping_charges } = body;
+        const { currency, items, shipping_address, coupon_code } = body;
 
+        // 1. Recalculate price from DB and check stock (prevents ₹1 price tampering and overselling)
+        const validation = await validateAndCalculateOrder(items, coupon_code);
+        if (!validation.valid) {
+            return NextResponse.json(
+                { error: validation.error || 'Cart validation failed' },
+                { status: 400 }
+            );
+        }
+
+        const verifiedAmount = validation.finalTotal;
+
+        // 2. Razorpay amount strictly in integer paise
         const options = {
-            amount: amount * 100, // amount in smallest currency unit
+            amount: Math.round(verifiedAmount * 100),
             currency: currency || 'INR',
-            receipt: 'receipt_' + Math.random().toString(36).substring(7),
+            receipt: 'rcpt_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 6),
         };
 
         const razorpayOrder = await razorpay.orders.create(options);
 
-        // Pre-save order as PENIDNG in Supabase so it's not lost if verify drops
+        // 3. Pre-save order as PENDING using admin client so it is never dropped by RLS
         try {
             const cookieStore = await cookies();
             const supabase = createServerClient(
@@ -40,14 +53,36 @@ export async function POST(request: NextRequest) {
             const { data: { user } } = await supabase.auth.getUser();
 
             if (user) {
-                const { error: dbError } = await supabase.from('orders').insert([
+                const adminSupabase = getAdminSupabase();
+
+                const discountMeta = {
+                    subtotal: validation.subtotal,
+                    discount_amount: validation.discountAmount,
+                    coupon_code: validation.couponCode || null,
+                    applied_discounts: (validation.appliedDiscounts || []).map((d: any) => ({
+                        id: d.rule.id,
+                        name: d.rule.name,
+                        coupon_code: d.rule.coupon_code || null,
+                        discount_type: d.rule.discount_type,
+                        discount_value: d.rule.discount_value,
+                        amount: d.amount,
+                        type: d.type,
+                    })),
+                };
+
+                const enrichedShippingAddress = {
+                    ...(shipping_address || {}),
+                    order_discounts: discountMeta,
+                };
+
+                const { error: dbError } = await adminSupabase.from('orders').insert([
                     {
                         user_id: user.id,
-                        amount: amount,
+                        amount: verifiedAmount,
                         currency: currency || 'INR',
-                        status: 'pending', // IMPORTANT: pending locally
-                        items: items || [],
-                        shipping_address: shipping_address || null,
+                        status: 'pending',
+                        items: validation.items,
+                        shipping_address: enrichedShippingAddress,
                         razorpay_order_id: razorpayOrder.id,
                     }
                 ]);
@@ -57,11 +92,12 @@ export async function POST(request: NextRequest) {
             }
         } catch (dbErr) {
             console.error("Failed to pre-save pending order:", dbErr);
-            // We don't fail here. We return razorpayOrder so user can pay. 
-            // The verify step will perform an UPSERT if this failed.
         }
 
-        return NextResponse.json(razorpayOrder);
+        return NextResponse.json({
+            ...razorpayOrder,
+            verified_amount: verifiedAmount,
+        });
     } catch (error: any) {
         console.error('Error creating Razorpay order:', error);
         return NextResponse.json(
@@ -70,3 +106,4 @@ export async function POST(request: NextRequest) {
         );
     }
 }
+

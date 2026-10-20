@@ -7,8 +7,18 @@ import { useCart } from '@/context/CartContext';
 export default function CheckoutPage() {
   const router = useRouter();
 
-  // 🔹 Destructuring cartItems and cartTotal to match your Context
-  const { cartItems = [], cartTotal = 0, shippingCharge = 0, finalTotal = 0, clearCart } = useCart() as any;
+  const {
+    cartItems = [],
+    subtotal = 0,
+    cartTotal = 0,
+    discountAmount = 0,
+    appliedDiscount = null,
+    appliedDiscounts = [],
+    appliedCouponCode = null,
+    shippingCharge = 0,
+    finalTotal = 0,
+    clearCart,
+  } = useCart() as any;
 
   const [loading, setLoading] = useState(true);
   const [payLoading, setPayLoading] = useState(false);
@@ -235,6 +245,7 @@ export default function CheckoutPage() {
             shipping_charges: shippingCharge,
             currency: "INR",
             items: cartItems,
+            coupon_code: appliedCouponCode || undefined,
             shipping_address: {
               name: selectedAddress?.full_name || "",
               line1: selectedAddress?.address || "",
@@ -283,6 +294,7 @@ export default function CheckoutPage() {
             shipping_charges: shippingCharge, 
             currency: "INR",
             items: cartItems,
+            coupon_code: appliedCouponCode || undefined,
             shipping_address: {
                 name: selectedAddress?.full_name || "",
                 line1: selectedAddress?.address || "",
@@ -317,10 +329,11 @@ export default function CheckoutPage() {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                amount: finalTotal, // Pass finalTotal 
-                shipping_charges: shippingCharge, // Added shipping charges
+                amount: finalTotal, 
+                shipping_charges: shippingCharge,
                 currency: "INR",
                 items: cartItems,
+                coupon_code: appliedCouponCode || undefined,
                 shipping_address: {
                   name: selectedAddress?.full_name || "",
                   line1: selectedAddress?.address || "",
@@ -365,6 +378,76 @@ export default function CheckoutPage() {
     }
   };
 
+  const renderPaymentMethod = (isMobile = false) => (
+    <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both space-y-6">
+      <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-4 text-zinc-400 flex items-center gap-2">
+        <span className="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[9px]">2</span>
+        Payment Method
+      </h2>
+      <div className="flex flex-col gap-3">
+        <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'prepaid' ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200'}`}>
+          <input 
+            type="radio" 
+            name={isMobile ? "payment_mobile" : "payment_desktop"} 
+            checked={paymentMethod === 'prepaid'} 
+            onChange={() => setPaymentMethod('prepaid')} 
+            className="w-4 h-4 accent-black" 
+          />
+          <span className="font-bold text-sm tracking-widest uppercase">Prepaid (Razorpay)</span>
+        </label>
+        <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'cod' ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200'}`}>
+          <input 
+            type="radio" 
+            name={isMobile ? "payment_mobile" : "payment_desktop"} 
+            checked={paymentMethod === 'cod'} 
+            onChange={() => setPaymentMethod('cod')} 
+            className="w-4 h-4 accent-black" 
+          />
+          <span className="font-bold text-sm tracking-widest uppercase">Cash on Delivery (COD)</span>
+        </label>
+      </div>
+    </section>
+  );
+
+  const renderPaymentButton = (isMobile = false) => (
+    <button
+      onClick={handlePayment}
+      disabled={payLoading || !cartItems?.length || !selectedAddress || isAddingNewAddress}
+      className={`w-full bg-black text-white py-4 px-6 hover:bg-zinc-800 transition-all disabled:bg-zinc-300 disabled:cursor-not-allowed flex items-center justify-between shadow-lg hover:shadow-xl active:scale-[0.99] border border-black rounded-sm ${isMobile ? 'py-3.5 px-4' : ''}`}
+    >
+      {/* Left Side: Text and Price */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {payLoading ? (
+          <span className="flex items-center gap-2 font-black uppercase tracking-[0.2em] text-[11px] sm:text-[12px]">
+            <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            PROCESSING...
+          </span>
+        ) : (
+          <span className="font-black uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[11px] sm:text-[12px] flex items-center gap-2 sm:gap-3">
+            {paymentMethod === 'cod' ? 'CONFIRM ORDER' : 'AUTHORIZE PAYMENT'} 
+            <span className="text-zinc-400">|</span> 
+            ₹{finalTotal}
+          </span>
+        )}
+      </div>
+
+      {/* Right Side: Gokwik Accepted Payments Image */}
+      {!payLoading && paymentMethod === 'prepaid' && (
+        <div className="flex items-center gap-2 sm:gap-3 border-l border-zinc-700 pl-3 sm:pl-4 py-1">
+          <span className="text-[9px] uppercase tracking-widest text-zinc-400 font-bold hidden sm:block">Pay securely via</span>
+          <img 
+            src="https://pdp.gokwik.co/assets/icons/checkout-btn-icon.svg" 
+            alt="Accepted Payment Methods" 
+            className="h-4 sm:h-5 w-auto"
+          />
+        </div>
+      )}
+    </button>
+  );
+
   // --- LOADING VIEW ---
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center font-black uppercase text-[10px] tracking-[0.3em] bg-white text-zinc-400">
@@ -373,14 +456,14 @@ export default function CheckoutPage() {
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 md:px-10 py-12 pt-24 md:pt-32 min-h-screen bg-white">
+    <div className="max-w-[1440px] mx-auto px-4 md:px-10 py-12 pb-36 sm:pb-40 lg:pb-12 pt-24 md:pt-32 min-h-screen bg-white">
       {/* HEADER */}
       <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tighter mb-8 md:mb-12 flex items-center gap-4 text-zinc-900 border-b border-zinc-100 pb-6">
         Secure Checkout
       </h1>
 
       <div className="grid lg:grid-cols-12 gap-12 lg:gap-20">
-        {/* LEFT: SHIPPING & PAYMENT */}
+        {/* LEFT: SHIPPING & (ON DESKTOP: PAYMENT METHOD & PAYMENT BUTTON) */}
         <div className="lg:col-span-7 space-y-12">
 
           {/* STEP 1: SHIPPING ADDRESS */}
@@ -561,122 +644,159 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          {/* STEP 2: PAYMENT METHOD */}
-          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both space-y-6">
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-4 text-zinc-400 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[9px]">2</span>
-              Payment Method
-            </h2>
-            <div className="flex flex-col gap-3">
-              <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'prepaid' ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200'}`}>
-                <input type="radio" name="payment" checked={paymentMethod === 'prepaid'} onChange={() => setPaymentMethod('prepaid')} className="w-4 h-4 accent-black" />
-                <span className="font-bold text-sm tracking-widest uppercase">Prepaid (Razorpay)</span>
-              </label>
-              <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'cod' ? 'border-zinc-900 bg-zinc-100/50' : 'border-zinc-200'}`}>
-                <input type="radio" name="payment" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="w-4 h-4 accent-black" />
-                <span className="font-bold text-sm tracking-widest uppercase">Cash on Delivery (COD)</span>
-              </label>
-            </div>
-          </section>
+          {/* DESKTOP ONLY: PAYMENT METHOD & PAYMENT BUTTON */}
+          <div className="hidden lg:block space-y-12">
+            {renderPaymentMethod(false)}
 
-          {/* STEP 3: PAYMENT BUTTON */}
-          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both pt-4">
-            <button
-                onClick={handlePayment}
-                disabled={payLoading || !cartItems?.length || !selectedAddress || isAddingNewAddress}
-                className="w-full bg-black text-white py-4 px-6 hover:bg-zinc-800 transition-all disabled:bg-zinc-300 disabled:cursor-not-allowed flex items-center justify-between shadow-lg hover:shadow-xl active:scale-[0.99] border border-black rounded-sm"
-              >
-                {/* Left Side: Text and Price */}
-                <div className="flex items-center gap-3">
-                  {payLoading ? (
-                    <span className="flex items-center gap-2 font-black uppercase tracking-[0.2em] text-[12px]">
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                      PROCESSING...
-                    </span>
-                  ) : (
-                    <span className="font-black uppercase tracking-[0.2em] text-[12px] flex items-center gap-3">
-                      {paymentMethod === 'cod' ? 'CONFIRM ORDER' : 'AUTHORIZE PAYMENT'} 
-                      <span className="text-zinc-400">|</span> 
-                      ₹{finalTotal}
-                    </span>
-                  )}
-                </div>
-
-                {/* Right Side: Gokwik Accepted Payments Image */}
-                {!payLoading && paymentMethod === 'prepaid' && (
-                  <div className="flex items-center gap-3 border-l border-zinc-700 pl-4 py-1">
-                    <span className="text-[9px] uppercase tracking-widest text-zinc-400 font-bold hidden sm:block">Pay securely via</span>
-                    <img 
-                      src="https://pdp.gokwik.co/assets/icons/checkout-btn-icon.svg" 
-                      alt="Accepted Payment Methods" 
-                      className="h-5 w-auto"
-                    />
-                  </div>
-                )}
-            </button>
-          </section>
+            {/* STEP 3: PAYMENT BUTTON */}
+            <section className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both pt-4">
+              {renderPaymentButton(false)}
+            </section>
+          </div>
         </div>
 
         {/* RIGHT: ORDER SUMMARY */}
         <div className="lg:col-span-5 relative">
-          <div className="sticky top-32 bg-zinc-50 border border-zinc-200 p-8 md:p-10 animate-in fade-in slide-in-from-right-8 duration-700">
-            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-8 text-black border-b border-zinc-200 pb-4 flex justify-between items-end">
-              Order Summary
-              <span className="text-[9px] text-zinc-400 tracking-widest">{cartItems?.length || 0} ITEMS</span>
-            </h2>
+          <div className="lg:sticky lg:top-32 space-y-8">
+            <div className="bg-zinc-50 border border-zinc-200 p-8 md:p-10 animate-in fade-in slide-in-from-right-8 duration-700">
+              <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-8 text-black border-b border-zinc-200 pb-4 flex justify-between items-end">
+                Order Summary
+                <span className="text-[9px] text-zinc-400 tracking-widest">{cartItems?.length || 0} ITEMS</span>
+              </h2>
 
-            <div className="space-y-6 mb-10 min-h-[150px]">
-              {cartItems?.map((item: any) => (
-                <div key={item.slug || item.id} className="flex gap-4 group">
-                  <div className="w-16 h-20 bg-white border border-zinc-100 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
-                    {/* Placeholder div if no image loaded from cart contextual structure; in Brownsugar usually item.image exists */}
-                    {item.image ? (
-                      <img src={(item.image || '').replace(/\\/g, '/')} alt={item.name} className="w-full h-full object-contain p-2 mix-blend-multiply group-hover:scale-110 transition-transform duration-500" />
-                    ) : (
-                      <div className="text-[8px] font-bold text-zinc-300 uppercase">IMG</div>
+              <div className="space-y-6 mb-10 min-h-[150px]">
+                {cartItems?.map((item: any) => (
+                  <div key={item.slug || item.id} className="flex gap-4 group">
+                    <div className="w-16 h-20 bg-white border border-zinc-100 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
+                      {/* Placeholder div if no image loaded from cart contextual structure; in Brownsugar usually item.image exists */}
+                      {item.image ? (
+                        <img src={(item.image || '').replace(/\\/g, '/')} alt={item.name} className="w-full h-full object-contain p-2 mix-blend-multiply group-hover:scale-110 transition-transform duration-500" />
+                      ) : (
+                        <div className="text-[8px] font-bold text-zinc-300 uppercase">IMG</div>
+                      )}
+                      <span className="absolute top-0 right-0 bg-black text-white text-[8px] font-black w-4 h-4 flex items-center justify-center">
+                        {item.quantity}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 flex flex-col justify-between py-1">
+                      <p className="text-[12px] font-semibold leading-tight text-zinc-900 tracking-wider">
+                        {item.name}
+                      </p>
+                      <p className="text-[12px] font-bold text-zinc-900 tracking-tight">
+                        ₹{item.price * item.quantity}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+
+                {!cartItems?.length && (
+                  <div className="h-full flex flex-col items-center justify-center text-center py-8">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-zinc-300 mb-3"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
+                    <p className="text-[9px] uppercase font-black tracking-widest text-zinc-400">Cart is empty</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-4 text-[11px] font-bold uppercase tracking-widest text-zinc-500 border-t border-zinc-200 pt-8">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span className="text-zinc-900">₹{subtotal || cartTotal}</span>
+                </div>
+                {appliedDiscounts && appliedDiscounts.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {appliedDiscounts.map((disc: any, i: number) => (
+                      <div
+                        key={disc.rule?.id || i}
+                        className="flex justify-between text-emerald-700 bg-emerald-50 px-2 py-1.5 -mx-1 rounded font-bold animate-in fade-in"
+                      >
+                        <span>
+                          {disc.type === 'coupon'
+                            ? `Coupon (${disc.rule?.coupon_code})`
+                            : disc.rule?.name}
+                        </span>
+                        <span>-₹{disc.amount}</span>
+                      </div>
+                    ))}
+                    {appliedDiscounts.length > 1 && (
+                      <div className="flex justify-between text-[10px] text-emerald-800 font-black px-1">
+                        <span>Total Savings</span>
+                        <span>-₹{discountAmount}</span>
+                      </div>
                     )}
-                    <span className="absolute top-0 right-0 bg-black text-white text-[8px] font-black w-4 h-4 flex items-center justify-center">
-                      {item.quantity}
-                    </span>
                   </div>
-
-                  <div className="flex-1 flex flex-col justify-between py-1">
-                    <p className="text-[12px] font-semibold leading-tight text-zinc-900 tracking-wider">
-                      {item.name}
-                    </p>
-                    <p className="text-[12px] font-bold text-zinc-900 tracking-tight">
-                      ₹{item.price * item.quantity}
-                    </p>
-                  </div>
+                ) : (
+                  discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-700 bg-emerald-50 px-2 py-1.5 -mx-1 rounded font-bold animate-in fade-in">
+                      <span>{appliedDiscount?.name || 'Discount Offer'}</span>
+                      <span>-₹{discountAmount}</span>
+                    </div>
+                  )
+                )}
+                <div className="flex justify-between">
+                  <span>Shipping</span>
+                  <span className={shippingCharge === 0 ? "text-green-600 font-black" : "text-zinc-900"}>
+                    {shippingCharge === 0 ? "COMPLIMENTARY" : `₹${shippingCharge}`}
+                  </span>
                 </div>
-              ))}
 
-              {!cartItems?.length && (
-                <div className="h-full flex flex-col items-center justify-center text-center py-8">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-zinc-300 mb-3"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
-                  <p className="text-[9px] uppercase font-black tracking-widest text-zinc-400">Cart is empty</p>
+                <div className="flex justify-between text-sm md:text-base font-black uppercase tracking-tighter text-black pt-6 mt-4 border-t border-zinc-200">
+                  <span>Total Due</span>
+                  <span>₹{finalTotal}</span>
                 </div>
-              )}
+              </div>
             </div>
 
-            <div className="space-y-4 text-[11px] font-bold uppercase tracking-widest text-zinc-500 border-t border-zinc-200 pt-8">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span className="text-zinc-900">₹{cartTotal}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Shipping</span>
-                <span className={shippingCharge === 0 ? "text-green-600 font-black" : "text-zinc-900"}>
-                  {shippingCharge === 0 ? "COMPLIMENTARY" : `₹${shippingCharge}`}
-                </span>
-              </div>
+            {/* MOBILE ONLY: PAYMENT METHOD AFTER ORDER SUMMARY (Android / screen < lg) */}
+            <div className="block lg:hidden">
+              <section className="space-y-3">
+                <h2 className="text-[11px] font-black uppercase tracking-[0.2em] mb-3 text-zinc-900 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[9px]">2</span>
+                  Payment Method
+                </h2>
 
-              <div className="flex justify-between text-sm md:text-base font-black uppercase tracking-tighter text-black pt-6 mt-4 border-t border-zinc-200">
-                <span>Total Due</span>
-                <span>₹{finalTotal}</span>
-              </div>
+                <div className="border border-zinc-200 bg-zinc-50/50 p-5 sm:p-6 relative group transition-colors">
+                  <div className="absolute top-0 left-0 w-1 h-full bg-black z-10"></div>
+                  <div className="flex flex-col gap-3">
+                    <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'prepaid' ? 'border-zinc-900 bg-zinc-100/80 shadow-xs' : 'border-zinc-200 bg-white hover:border-zinc-400'}`}>
+                      <input 
+                        type="radio" 
+                        name="payment_mobile" 
+                        checked={paymentMethod === 'prepaid'} 
+                        onChange={() => setPaymentMethod('prepaid')} 
+                        className="w-4 h-4 accent-black cursor-pointer" 
+                      />
+                      <div className="flex-1 flex items-center justify-between">
+                        <span className="font-bold text-xs uppercase tracking-widest text-zinc-900">Prepaid (Razorpay)</span>
+                        <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded uppercase tracking-wider">Fast & Secure</span>
+                      </div>
+                    </label>
+
+                    <label className={`border p-4 cursor-pointer flex items-center gap-3 transition-all ${paymentMethod === 'cod' ? 'border-zinc-900 bg-zinc-100/80 shadow-xs' : 'border-zinc-200 bg-white hover:border-zinc-400'}`}>
+                      <input 
+                        type="radio" 
+                        name="payment_mobile" 
+                        checked={paymentMethod === 'cod'} 
+                        onChange={() => setPaymentMethod('cod')} 
+                        className="w-4 h-4 accent-black cursor-pointer" 
+                      />
+                      <div className="flex-1 flex items-center justify-between">
+                        <span className="font-bold text-xs uppercase tracking-widest text-zinc-900">Cash on Delivery (COD)</span>
+                        <span className="text-[9px] font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded uppercase tracking-wider">Pay at Door</span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* MOBILE STICKY BOTTOM BAR (Visible strictly on Android / mobile screens < lg) */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-zinc-200 px-4 py-3 shadow-[0_-4px_25px_rgba(0,0,0,0.12)] lg:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="max-w-[1440px] mx-auto">
+          {renderPaymentButton(true)}
         </div>
       </div>
     </div>

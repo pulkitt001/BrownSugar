@@ -22,56 +22,60 @@ export default function ProductsManagement() {
 
 
     useEffect(() => {
-        const fetchProducts = async () => {
-            console.log('Starting fetchProducts...');
-            const timeoutId = setTimeout(() => {
-                console.error('Fetch timed out after 5 seconds');
-                setLoading(false);
-                alert('Connection timed out. Check console for details.');
-            }, 5000);
+        let isMounted = true;
 
+        const fetchProducts = async () => {
             try {
                 setLoading(true);
-                console.log('Supabase client initialized checking...');
-
                 const { data, error } = await supabase
                     .from('products')
-                    .select('id, name, price, slug, images, category, stock');
-
-                clearTimeout(timeoutId);
+                    .select('id, name, price, slug, images, category, stock')
+                    .order('created_at', { ascending: false });
 
                 if (error) {
-                    console.error('Supabase Error:', JSON.stringify(error, null, 2));
-                    alert('Error loading products. See console.');
-                } else {
-                    console.log('Supabase Success:', data?.length, 'products found');
+                    console.error('Supabase Error:', error);
+                } else if (isMounted) {
                     setProducts(data || []);
                 }
             } catch (err) {
-                clearTimeout(timeoutId);
-                console.error('Unexpected setup error:', err);
+                console.error('Failed to load products:', err);
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         };
 
         fetchProducts();
+
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
     const handleDelete = async (id: string) => {
         if (!confirm('Are you sure you want to delete this product?')) return;
 
         try {
-            const { error } = await supabase
-                .from('products')
-                .delete()
-                .eq('id', id);
+            const { data } = await supabase.auth.getSession();
+            const token = data.session?.access_token;
+            const res = await fetch(`/api/admin/products?id=${id}`, {
+                method: 'DELETE',
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            });
 
-            if (error) throw error;
+            if (!res.ok) {
+                const { error } = await supabase
+                    .from('products')
+                    .delete()
+                    .eq('id', id);
+                if (error) throw error;
+            }
+
             setProducts(prev => prev.filter(p => p.id !== id));
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting product:', error);
-            alert('Failed to delete product');
+            alert('Failed to delete product: ' + (error?.message || 'Unknown error'));
         }
     };
 
@@ -81,13 +85,13 @@ export default function ProductsManagement() {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold text-gray-800">Products</h1>
-                  {/* <Link
+                <Link
                     href="/admin/products/add"
-                    className="flex items-center px-4 py-2 bg-amber-900 text-white rounded-lg hover:bg-amber-800 transition-colors"
+                    className="flex items-center px-4 py-2 bg-amber-900 text-white rounded-lg hover:bg-amber-800 transition-colors shadow-sm text-sm font-medium"
                 >
                     <Plus className="w-5 h-5 mr-2" />
                     Add Product
-                </Link>   */}
+                </Link>
             </div>
 
             <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
@@ -115,11 +119,13 @@ export default function ProductsManagement() {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center space-x-3">
                                                 <div className="w-12 h-12 relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                                                    {product.images && product.images[0] ? (
+                                                    {Array.isArray(product.images) && product.images[0] ? (
                                                         <Image
-                                                            src={product.images[0].replace(/\\/g, '/')}
-                                                            alt={product.name}
+                                                            src={String(product.images[0]).replace(/\\/g, '/')}
+                                                            alt={product.name || 'Product'}
                                                             fill
+                                                            sizes="48px"
+                                                            unoptimized={!String(product.images[0]).startsWith('/') && !String(product.images[0]).includes('jweurbexkqithdczftuz.supabase.co')}
                                                             className="object-cover"
                                                         />
                                                     ) : (

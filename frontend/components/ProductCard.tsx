@@ -33,7 +33,8 @@ export default function ProductCard({
   const [currentIdx, setCurrentIdx] = useState(0);
 
   const sellingPrice = Number(price);
-  const displayMrp = mrp ? Number(mrp) : sellingPrice + 300;
+  const parsedMrp = mrp != null ? Number(mrp) : NaN;
+  const displayMrp = !isNaN(parsedMrp) && parsedMrp > sellingPrice ? parsedMrp : sellingPrice;
   const discount = displayMrp > sellingPrice ? Math.round(((displayMrp - sellingPrice) / displayMrp) * 100) : 0;
 
   // Check if item is already in cart to toggle UI
@@ -133,8 +134,12 @@ export default function ProductCard({
           </div>
 
           <div className="mt-3 flex items-baseline gap-2 pb-4">
-            <span className="text-[14px] font-semibold text-black"> MRP </span>
-            <span className="text-[12px] text-gray-400 line-through">₹{displayMrp}</span>
+            {displayMrp > sellingPrice && (
+              <>
+                <span className="text-[14px] font-semibold text-black"> MRP </span>
+                <span className="text-[12px] text-gray-400 line-through">₹{displayMrp}</span>
+              </>
+            )}
             <span className="text-[16px] font-bold text-black">₹{price}</span>
           </div>
         </div>

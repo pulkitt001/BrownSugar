@@ -3,17 +3,46 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { products as fallbackProducts } from '@/data/products';
 import { supabase } from '@/lib/supabase';
 import AuthModal from './AuthModal';
 
+type NavCategory = {
+  id: string;
+  name: string;
+  image_url?: string;
+  product_ids?: string[];
+};
+
 const Navbar = () => {
   const router = useRouter();
+  const pathname = usePathname();
   const { cartCount } = useCart();
 
+  const [categories, setCategories] = useState<NavCategory[]>([]);
   const [hasVisibleCategories, setHasVisibleCategories] = useState(false);
+  const [isCategoriesHovered, setIsCategoriesHovered] = useState(false);
+  const [isMobileCategoriesOpen, setIsMobileCategoriesOpen] = useState(false);
+  const categoriesHoverTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleCategoriesClick = (e: React.MouseEvent) => {
+    setIsCategoriesHovered(false);
+    setIsMobileMenuOpen(false);
+
+    if (pathname === '/') {
+      const el = document.getElementById('categories');
+      if (el) {
+        e.preventDefault();
+        el.scrollIntoView({ behavior: 'smooth' });
+        window.history.pushState(null, '', '/#categories');
+        return;
+      }
+    }
+    router.push('/#categories');
+  };
+
   const navItems = [
     { name: 'Home', href: '/' },
     { name: 'Best Sellers', href: '/#best-sellers' },
@@ -114,9 +143,18 @@ const Navbar = () => {
     fetchSearchProducts();
 
     const fetchVisibleCategories = async () => {
-      const { data } = await supabase.from('categories').select('image_url');
-      const visible = (data || []).some((category) => Boolean(category.image_url && String(category.image_url).trim()));
-      setHasVisibleCategories(visible);
+      const { data, error } = await supabase
+        .from('categories')
+        .select('id, name, image_url, product_ids')
+        .order('created_at', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        setCategories(data);
+        setHasVisibleCategories(true);
+      } else {
+        setCategories([]);
+        setHasVisibleCategories(false);
+      }
     };
     fetchVisibleCategories();
   }, []);
@@ -327,15 +365,107 @@ const Navbar = () => {
 
           {/* 2. CENTER: NAVIGATION TABS */}
           <div className="hidden lg:flex flex-1 items-center justify-center gap-6 xl:gap-8 px-4 z-10">
-            {navItems.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                className="text-[15px] xl:text-[16px] font-medium tracking-[0.08em] xl:tracking-[0.12em] text-black hover:text-gray-500 transition-colors whitespace-nowrap"
-              >
-                {item.name}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              if (item.name === 'Categories') {
+                return (
+                  <div
+                    key={item.name}
+                    className="relative py-2"
+                    onMouseEnter={() => {
+                      if (categoriesHoverTimerRef.current) {
+                        clearTimeout(categoriesHoverTimerRef.current);
+                      }
+                      setIsCategoriesHovered(true);
+                    }}
+                    onMouseLeave={() => {
+                      categoriesHoverTimerRef.current = setTimeout(() => {
+                        setIsCategoriesHovered(false);
+                      }, 200);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleCategoriesClick}
+                      className="flex items-center gap-1.5 text-[15px] xl:text-[16px] font-medium tracking-[0.08em] xl:tracking-[0.12em] text-black hover:text-gray-500 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <span>{item.name}</span>
+                      <svg
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isCategoriesHovered ? 'rotate-180 text-black' : 'text-gray-400'
+                        }`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </button>
+
+                    {/* HOVER DROPDOWN FOR CATEGORIES */}
+                    <div
+                      className={`absolute left-1/2 -translate-x-1/2 top-full pt-2 w-64 transition-all duration-200 z-50 ${
+                        isCategoriesHovered
+                          ? 'opacity-100 translate-y-0 pointer-events-auto visible'
+                          : 'opacity-0 -translate-y-2 pointer-events-none invisible'
+                      }`}
+                    >
+                      <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gray-100 py-2.5 overflow-hidden ring-1 ring-black/5">
+                        <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            Collections
+                          </span>
+                          <span className="text-[10px] font-semibold text-gray-400">
+                            {categories.length} Types
+                          </span>
+                        </div>
+
+                        <div className="py-1 max-h-72 overflow-y-auto">
+                          {categories.map((cat) => (
+                            <Link
+                              key={cat.id}
+                              href={`/shop?category_id=${cat.id}&category_name=${encodeURIComponent(cat.name)}`}
+                              onClick={() => setIsCategoriesHovered(false)}
+                              className="flex items-center justify-between px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:text-black hover:bg-gray-50 transition-colors group/item"
+                            >
+                              <span className="group-hover/item:translate-x-1 transition-transform duration-150">
+                                {cat.name}
+                              </span>
+                              <span className="text-gray-300 group-hover/item:text-black text-xs transition-colors">
+                                →
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+
+                        <div className="border-t border-gray-100 mt-1 pt-1 bg-gray-50/50">
+                          <button
+                            type="button"
+                            onClick={handleCategoriesClick}
+                            className="w-full text-left px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-black hover:bg-gray-100 transition-colors flex items-center justify-between cursor-pointer"
+                          >
+                            <span>View All in Page</span>
+                            <span className="text-xs">↓</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className="text-[15px] xl:text-[16px] font-medium tracking-[0.08em] xl:tracking-[0.12em] text-black hover:text-gray-500 transition-colors whitespace-nowrap"
+                >
+                  {item.name}
+                </Link>
+              );
+            })}
           </div>
 
           {/* 3. RIGHT: TOOLS */}
@@ -640,17 +770,82 @@ const Navbar = () => {
             </div>
 
             <nav className="flex-1 px-2 py-4">
-              {navItems.map((item) => (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-between px-4 py-4 text-[12px] font-bold uppercase tracking-widest text-gray-800 hover:bg-gray-50 transition-colors"
-                >
-                  <span>{item.name}</span>
-                  <span className="text-gray-300">→</span>
-                </Link>
-              ))}
+              {navItems.map((item) => {
+                if (item.name === 'Categories') {
+                  return (
+                    <div key={item.name} className="border-b border-gray-100/60">
+                      <div className="flex items-center justify-between px-4 py-4 text-[12px] font-bold uppercase tracking-widest text-gray-800 hover:bg-gray-50 transition-colors">
+                        <button
+                          type="button"
+                          onClick={handleCategoriesClick}
+                          className="flex-1 text-left flex items-center justify-between pr-2 cursor-pointer"
+                        >
+                          <span>{item.name}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsMobileCategoriesOpen((prev) => !prev)}
+                          className="p-1 -mr-1 text-gray-400 hover:text-black transition-colors cursor-pointer"
+                          aria-label="Toggle categories submenu"
+                        >
+                          <svg
+                            className={`w-4 h-4 transition-transform duration-200 ${
+                              isMobileCategoriesOpen ? 'rotate-180 text-black' : ''
+                            }`}
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </button>
+                      </div>
+
+                      {isMobileCategoriesOpen && (
+                        <div className="bg-gray-50/80 px-4 py-2 space-y-1 rounded-xl mb-2 mx-2">
+                          {categories.map((cat) => (
+                            <Link
+                              key={cat.id}
+                              href={`/shop?category_id=${cat.id}&category_name=${encodeURIComponent(cat.name)}`}
+                              onClick={() => {
+                                setIsMobileMenuOpen(false);
+                                setIsMobileCategoriesOpen(false);
+                              }}
+                              className="flex items-center justify-between py-2.5 px-3 text-[12px] font-medium text-gray-700 hover:text-black rounded-lg hover:bg-gray-100 transition-colors"
+                            >
+                              <span>{cat.name}</span>
+                              <span className="text-gray-300 text-xs">→</span>
+                            </Link>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={handleCategoriesClick}
+                            className="w-full text-left py-2.5 px-3 text-[11px] font-bold uppercase tracking-wider text-black border-t border-gray-200 mt-1 flex items-center justify-between cursor-pointer"
+                          >
+                            <span>View All in Page</span>
+                            <span className="text-xs">↓</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center justify-between px-4 py-4 text-[12px] font-bold uppercase tracking-widest text-gray-800 hover:bg-gray-50 transition-colors"
+                  >
+                    <span>{item.name}</span>
+                    <span className="text-gray-300">→</span>
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="border-t border-gray-100 p-4">

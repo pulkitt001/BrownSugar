@@ -7,17 +7,34 @@ export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const getAuthHeaders = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    return {
+      'Content-Type': 'application/json',
+      ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+    };
+  };
+
   const fetchReviews = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("reviews")
-      .select("*, products(name)")
-      .order("created_at", { ascending: false });
-
-    if (!error && data) {
-      setReviews(data);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/admin/reviews', { headers, cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        setReviews(json.reviews || []);
+      } else {
+        const { data, error } = await supabase
+          .from("reviews")
+          .select("*, products(name)")
+          .order("created_at", { ascending: false });
+        if (!error && data) setReviews(data);
+      }
+    } catch (err) {
+      console.error('Error loading reviews:', err);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -25,19 +42,40 @@ export default function AdminReviewsPage() {
   }, []);
 
   const updateStatus = async (id: string, status: string) => {
-    const { error } = await supabase.from("reviews").update({ status }).eq("id", id);
-    if (!error) {
-      setReviews(reviews.map((r) => (r.id === id ? { ...r, status } : r)));
-    } else {
-      alert("Error updating review");
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/admin/reviews', {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ id, status }),
+      });
+      if (res.ok) {
+        setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+      } else {
+        const errJson = await res.json().catch(() => ({}));
+        alert(`Error updating review: ${errJson.error || 'Server error'}`);
+      }
+    } catch (err: any) {
+      alert(`Error updating review: ${err.message || 'Network error'}`);
     }
   };
 
   const deleteReview = async (id: string) => {
     if (!confirm("Are you sure you want to delete this review?")) return;
-    const { error } = await supabase.from("reviews").delete().eq("id", id);
-    if (!error) {
-      setReviews(reviews.filter((r) => r.id !== id));
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/admin/reviews?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers,
+      });
+      if (res.ok) {
+        setReviews((prev) => prev.filter((r) => r.id !== id));
+      } else {
+        const errJson = await res.json().catch(() => ({}));
+        alert(`Error deleting review: ${errJson.error || 'Server error'}`);
+      }
+    } catch (err: any) {
+      alert(`Error deleting review: ${err.message || 'Network error'}`);
     }
   };
 

@@ -10,8 +10,17 @@ export default function HomeClient({ initialProducts, initialCategories }: { ini
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [homeProducts, setHomeProducts] = useState<any[]>(initialProducts);
   const categories = (initialCategories || []).filter((category) =>
-    Boolean(category?.image_url && String(category.image_url).trim())
+    Boolean(category?.name && String(category.name).trim())
   );
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#categories') {
+      const timer = setTimeout(() => {
+        document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, []);
   // 🔹 Future-safe: video story content lives in data, not markup
   const videoStories = [
     {
@@ -220,7 +229,7 @@ export default function HomeClient({ initialProducts, initialCategories }: { ini
                 >
                   <div className="relative mb-4 aspect-square w-full overflow-hidden bg-transparent">
                     <img
-                      src={category.image_url}
+                      src={(category.image_url || '/BS_assets/BS_LOGO.PNG').replace(/\\/g, '/')}
                       alt={category.name}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
                     />

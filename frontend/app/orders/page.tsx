@@ -70,23 +70,27 @@ function OrderContent() {
 
     setCancellingOrderId(orderId);
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status: 'cancelled' })
-        .eq('id', orderId);
+      const res = await fetch('/api/orders/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId }),
+      });
 
-      if (error) throw error;
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to cancel order');
+      }
 
-      // Realtime subscription will automatically update the UI state
-      // but we can locally patch it just in case for immediate response
+      alert(data.message || 'Order cancelled successfully.');
       setOrders(current => current.map(o => o.id === orderId ? { ...o, status: 'cancelled' } : o));
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error cancelling order:", err);
-      alert("Failed to cancel order. Please try again or contact support.");
+      alert(err.message || "Failed to cancel order. Please contact support.");
     } finally {
       setCancellingOrderId(null);
     }
   };
+
 
   const handleExchangeRequest = async (orderId: string) => {
     if (!window.confirm("Are you sure you want to request an exchange for this order?")) return;

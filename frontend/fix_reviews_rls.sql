@@ -1,15 +1,22 @@
--- Enable RLS on the reviews table if it's not already enabled
+-- Enable RLS on the reviews table
 ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
 
--- Allow anyone (including anonymous users) to read approved reviews
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Allow public to read approved reviews" ON reviews;
+DROP POLICY IF EXISTS "Allow anyone to insert a review" ON reviews;
+
+-- 1. Allow anyone (including anonymous visitors) to read approved reviews
 CREATE POLICY "Allow public to read approved reviews" 
 ON reviews FOR SELECT 
 USING (status = 'approved');
 
--- Allow anyone to insert a new review
+-- 2. Allow anyone to submit a new review, but STRICTLY with 'pending' status
+-- Prevents bots or users from directly injecting pre-approved reviews without admin review
 CREATE POLICY "Allow anyone to insert a review" 
 ON reviews FOR INSERT 
-WITH CHECK (true);
+TO public
+WITH CHECK (status = 'pending' OR status IS NULL);
 
--- (Optional) If you want users to be able to read their own pending reviews, you might need another policy,
--- but for the current frontend, the above two policies should resolve the 403 Forbidden error.
+-- Notify PostgREST to reload schema cache
+NOTIFY pgrst, 'reload schema';
+

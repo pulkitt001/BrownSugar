@@ -15,7 +15,8 @@ export default function ContactPage() {
     phone: '',
     order_id: '',
     subject: 'Feedback / Query',
-    message: ''
+    message: '',
+    website_url: '' // Honeypot field for bot spam detection
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -27,27 +28,56 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
+
+    // 🔹 1. Honeypot Bot Trap: If hidden website_url is filled, bot is detected
+    if (formData.website_url && formData.website_url.trim().length > 0) {
+      console.warn('[Contact] Bot spam detected via honeypot.');
+      setSuccess(true);
+      return;
+    }
+
+    // 🔹 2. Input validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email.trim())) {
+      setError('Please provide a valid email address.');
+      return;
+    }
+
+    if (formData.message.trim().length < 10) {
+      setError('Please enter a message with at least 10 characters.');
+      return;
+    }
+
+    // 🔹 3. Cooldown / Rate-limit prevention
+    const lastSubmit = sessionStorage.getItem('last_contact_submit');
+    const now = Date.now();
+    if (lastSubmit && now - parseInt(lastSubmit) < 15000) {
+      setError('Please wait a few seconds before submitting another message.');
+      return;
+    }
+
+    setLoading(true);
 
     try {
       const { error: dbError } = await supabase
         .from('contact_messages')
         .insert([{
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone || null,
-          order_id: formData.order_id || null,
+          name: formData.name.trim(),
+          email: formData.email.trim().toLowerCase(),
+          phone: formData.phone?.trim() || null,
+          order_id: formData.order_id?.trim() || null,
           subject: formData.subject,
-          message: formData.message,
+          message: formData.message.trim(),
           status: 'new'
         }]);
 
       if (dbError) throw dbError;
 
+      sessionStorage.setItem('last_contact_submit', String(now));
       setSuccess(true);
       setFormData({
-        name: '', email: '', phone: '', order_id: '', subject: 'Feedback / Query', message: ''
+        name: '', email: '', phone: '', order_id: '', subject: 'Feedback / Query', message: '', website_url: ''
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
@@ -56,6 +86,7 @@ export default function ContactPage() {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="bg-white min-h-screen pt-12 pb-24">
@@ -148,6 +179,17 @@ export default function ContactPage() {
             ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Honeypot anti-spam field */}
+              <input
+                type="text"
+                name="website_url"
+                value={formData.website_url}
+                onChange={handleChange}
+                className="hidden"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
               <div className="flex items-center gap-2 mb-8 border-b border-gray-100 pb-4">
                 <h3 className="text-lg font-bold text-gray-900">Send us a message</h3>
               </div>

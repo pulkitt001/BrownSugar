@@ -81,6 +81,10 @@ export async function createShiprocketOrder(
     }
     const billing_phone = cleanPhone.length === 10 ? cleanPhone : '9999999999';
 
+    // Calculate total discount to ensure Shiprocket COD collection equals totalAmount
+    // Total order value in Shiprocket = sub_total + shipping_charges - total_discount
+    const effectiveDiscount = Math.max(0, Math.round(calculatedSubTotal + shippingCharges - totalAmount));
+
     const payload = {
       order_id: dbOrderId.toString(),
       order_date: format(new Date(), 'yyyy-MM-dd HH:mm'),
@@ -101,7 +105,7 @@ export async function createShiprocketOrder(
       shipping_charges: shippingCharges,
       giftwrap_charges: 0,
       transaction_charges: 0,
-      total_discount: 0,
+      total_discount: effectiveDiscount,
       sub_total: calculatedSubTotal, // Use calculated subtotal, NOT totalAmount which includes shipping
       length: 10,
       breadth: 10,
@@ -132,3 +136,31 @@ export async function createShiprocketOrder(
     throw error;
   }
 }
+
+/**
+ * Retrieve tracking details for a shipment from Shiprocket API
+ */
+export async function trackShipment(shipmentId: string) {
+  try {
+    const token = await getShiprocketToken();
+    const response = await fetch(`https://apiv2.shiprocket.in/v1/external/courier/track/shipment/${shipmentId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      next: { revalidate: 60 } // Cache for 60 seconds
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.warn("⚠️ Shiprocket tracking lookup error (non-fatal):", error);
+    return null;
+  }
+}
+

@@ -110,6 +110,11 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
         profile.mobile_number &&
         profile.mobile_number.trim() !== "";
 
+      const googleEmail = data.user?.email || "";
+      if (googleEmail) {
+        setEmail(googleEmail);
+      }
+
       if (isProfileComplete) {
         finishAuthAndRedirect();
       } else {
@@ -221,13 +226,14 @@ export default function AuthModal({ isOpen, onClose, initialStep, initialEmail, 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("No authenticated user found");
 
+      const targetEmail = (email && email.trim() !== '') ? email.trim() : (user.email || '');
       const { error: dbError } = await supabase
         .from('profiles')
         .upsert({
           id: user.id,
-          email: email,
-          full_name: fullName,
-          mobile_number: phone,
+          email: targetEmail,
+          full_name: fullName.trim(),
+          mobile_number: phone.trim(),
           updated_at: new Date().toISOString(),
         });
 

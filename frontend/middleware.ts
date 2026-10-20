@@ -26,6 +26,12 @@ export async function middleware(request: NextRequest) {
     user = null
   }
 
+  // 🔹 Admin Routes Protection: Instant 404 rewrite for unauthenticated requests
+  if (request.nextUrl.pathname.startsWith('/admin') && !user) {
+    const notFoundUrl = new URL('/not-found', request.url)
+    return NextResponse.rewrite(notFoundUrl, { status: 404 })
+  }
+
   // 🔹 Protected Routes Logic
   const isProtectedRoute = request.nextUrl.pathname.startsWith('/profile') ||
     request.nextUrl.pathname.startsWith('/checkout') ||

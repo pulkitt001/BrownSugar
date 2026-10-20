@@ -26,6 +26,10 @@ function ShopContent({ initialProducts, categories }: { initialProducts: Product
   const [displayedProducts, setDisplayedProducts] = useState<Product[]>(initialProducts);
 
   useEffect(() => {
+    setActiveCategoryId(initialCategoryId || 'All');
+  }, [initialCategoryId]);
+
+  useEffect(() => {
     if (activeCategoryId === 'All') {
       setDisplayedProducts(initialProducts);
     } else {

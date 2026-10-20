@@ -8,7 +8,7 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "next dev",
+    "dev": "NODE_TLS_REJECT_UNAUTHORIZED=0 next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -24,8 +24,7 @@
     "next": "^16.1.6",
     "razorpay": "^2.9.6",
     "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "supabase": "^2.76.11"
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

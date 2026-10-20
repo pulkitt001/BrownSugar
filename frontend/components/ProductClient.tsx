@@ -71,7 +71,8 @@ export default function ProductClient({ product, allProducts }: { product: any, 
     : null;
 
   const sellingPrice = Number(product.price);
-  const mrp = product.mrp ? Number(product.mrp) : sellingPrice + 300;
+  const parsedMrp = product.mrp != null ? Number(product.mrp) : NaN;
+  const mrp = !isNaN(parsedMrp) && parsedMrp > sellingPrice ? parsedMrp : sellingPrice;
   const discount = mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) : 0;
   const saveAmount = mrp - sellingPrice;
 
@@ -211,7 +212,7 @@ export default function ProductClient({ product, allProducts }: { product: any, 
           {galleryPack?.image ? (
             <div className="relative w-full aspect-square bg-[#FBFBFB] rounded-sm border border-gray-50">
               <Image
-                src={displayImage}
+                src={(displayImage || '').replace(/\\/g, '/')}
                 alt={galleryPack.label}
                 fill
                 className="object-contain"
@@ -346,10 +347,12 @@ export default function ProductClient({ product, allProducts }: { product: any, 
             </span>
             <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
               <div className="flex flex-col">
-                <div className="flex items-center gap-2">
-                  <span className="text-[14px] font-bold uppercase text-black">MRP</span>
-                  <span className="text-base md:text-lg font-medium italic line-through text-gray-400">₹{mrp}</span>
-                </div>
+                {mrp > sellingPrice && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-bold uppercase text-black">MRP</span>
+                    <span className="text-base md:text-lg font-medium italic line-through text-gray-400">₹{mrp}</span>
+                  </div>
+                )}
                 <p className="text-[9px] font-bold uppercase tracking-tighter text-gray-400 mt-0.5">(Incl. of all taxes)</p>
               </div>
               <div className="flex items-center gap-4">
@@ -373,43 +376,55 @@ export default function ProductClient({ product, allProducts }: { product: any, 
           </div>
 
           {/* Simple single qty + Add to cart */}
-          <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-4 w-full">
-            <div className="flex items-center justify-between border border-gray-400 rounded-sm overflow-hidden bg-white w-full sm:w-40 h-14 md:h-16">
-              {quantity <= 1 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (singleCartItem) removeFromCart(product.slug);
-                    setQuantity(1);
-                  }}
-                  className="flex-1 h-full hover:bg-red-50 text-gray-400 hover:text-red-500 flex items-center justify-center"
-                  aria-label="Remove from cart"
-                >
-                  <Trash2 size={16} />
-                </button>
-              ) : (
-                <button onClick={() => setQuantity(prev => Math.max(1, prev - 1))} className="flex-1 h-full hover:bg-gray-50 text-xl font-light">−</button>
-              )}
-              <div className="flex-1 text-center font-bold text-sm">{quantity}</div>
-              <button onClick={() => setQuantity(prev => prev + 1)} className="flex-1 h-full hover:bg-gray-50 text-xl font-light">+</button>
+          {typeof product.stock === 'number' && product.stock <= 0 ? (
+            <div className="mt-8 md:mt-10 w-full">
+              <div className="w-full bg-zinc-100 text-zinc-500 border border-zinc-200 h-14 md:h-16 font-bold uppercase tracking-[0.2em] text-[11px] md:text-[12px] flex items-center justify-center rounded-sm">
+                Out of Stock
+              </div>
+              <p className="text-[11px] text-zinc-400 mt-2 font-medium">This product is currently sold out. Please check back soon.</p>
             </div>
+          ) : (
+            <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-4 w-full">
+              <div className="flex items-center justify-between border border-gray-400 rounded-sm overflow-hidden bg-white w-full sm:w-40 h-14 md:h-16">
+                {quantity <= 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (singleCartItem) removeFromCart(product.slug);
+                      setQuantity(1);
+                    }}
+                    className="flex-1 h-full hover:bg-red-50 text-gray-400 hover:text-red-500 flex items-center justify-center"
+                    aria-label="Remove from cart"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                ) : (
+                  <button onClick={() => setQuantity(prev => Math.max(1, prev - 1))} className="flex-1 h-full hover:bg-gray-50 text-xl font-light">−</button>
+                )}
+                <div className="flex-1 text-center font-bold text-sm">{quantity}</div>
+                <button 
+                  onClick={() => setQuantity(prev => typeof product.stock === 'number' ? Math.min(product.stock, prev + 1) : prev + 1)} 
+                  className="flex-1 h-full hover:bg-gray-50 text-xl font-light"
+                >+</button>
+              </div>
 
-            {showViewInCart ? (
-              <Link
-                href="/cart"
-                className="flex-grow bg-black text-white h-14 md:h-16 font-bold uppercase tracking-[0.2em] text-[11px] md:text-[12px] hover:bg-gray-800 transition-all active:scale-[0.98] flex items-center justify-center"
-              >
-                View in cart
-              </Link>
-            ) : (
-              <button
-                onClick={handleAddSingle}
-                className="flex-grow bg-black text-white h-14 md:h-16 font-bold uppercase tracking-[0.2em] text-[11px] md:text-[12px] hover:bg-gray-800 transition-all active:scale-[0.98]"
-              >
-                Add to cart
-              </button>
-            )}
-          </div>
+              {showViewInCart ? (
+                <Link
+                  href="/cart"
+                  className="flex-grow bg-black text-white h-14 md:h-16 font-bold uppercase tracking-[0.2em] text-[11px] md:text-[12px] hover:bg-gray-800 transition-all active:scale-[0.98] flex items-center justify-center"
+                >
+                  View in cart
+                </Link>
+              ) : (
+                <button
+                  onClick={handleAddSingle}
+                  className="flex-grow bg-black text-white h-14 md:h-16 font-bold uppercase tracking-[0.2em] text-[11px] md:text-[12px] hover:bg-gray-800 transition-all active:scale-[0.98]"
+                >
+                  Add to cart
+                </button>
+              )}
+            </div>
+          )}
 
           {product.benefits && product.benefits.length > 0 && (
             <div className="mt-10 md:mt-12 space-y-4">

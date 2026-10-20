@@ -62,7 +62,7 @@ const RazorpayPayment: React.FC<RazorpayPaymentProps> = ({ amount, currency = 'I
 
                         if (verifyRes.ok && verifyData.success) {
                             alert('Payment Successful! Order has been placed.');
-                            window.location.href = '/order';
+                            window.location.href = '/orders';
                         } else {
                             alert('Payment Verification Failed: ' + (verifyData.error || 'Unknown error'));
                         }
