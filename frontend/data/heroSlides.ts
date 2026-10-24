@@ -3,12 +3,19 @@ export type HeroSlide = {
   title: string;
   subtitle: string;
   durationMs?: number;
+  objectFit?: "cover" | "contain" | "fill";
 };
 
 
 
 export const heroSlides: HeroSlide[] = [
-
+  {
+    image: "/BS_assets/discountImage.jpeg",
+    title: "Discount on products",
+    subtitle: "Discount for Indian users",
+    durationMs: 15000,
+    objectFit: "fill",
+  },
   {
     image: "/BS_assets/HS1.jpg",
     title: "Dermatologist Tested Skincare",

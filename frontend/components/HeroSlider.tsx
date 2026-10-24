@@ -92,7 +92,7 @@ export default function HeroSlider() {
       {/* Container aligned with Navbar Content (1440px) */}
       <div className="w-full group">
         <div 
-          className="relative w-full aspect-[3/1] overflow-hidden bg-gray-100"
+          className="relative w-full aspect-[2.3/1] overflow-hidden bg-white"
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
@@ -103,18 +103,29 @@ export default function HeroSlider() {
             className={`flex w-full h-full ${isTransitioning ? "transition-transform duration-700 ease-in-out" : ""}`}
             style={{ transform: `translateX(-${current * 100}%)` }}
           >
-            {slidesWithClone.map((slide, index) => (
-              <div key={index} className="relative w-full h-full flex-shrink-0">
-                <Image
-                  src={slide.image}
-                  alt={`Banner ${index + 1}`}
-                  fill
-                  priority={index === 0}
-                  className="object-cover"
-                  sizes="(max-width: 1440px) 100vw, 1440px"
-                />
-              </div>
-            ))}
+            {slidesWithClone.map((slide, index) => {
+              const fitClass = slide.objectFit === "fill"
+                ? "object-fill"
+                : slide.objectFit === "cover"
+                ? "object-cover"
+                : "object-contain";
+
+              return (
+                <div 
+                  key={index} 
+                  className="relative w-full h-full flex-shrink-0 bg-white"
+                >
+                  <Image
+                    src={slide.image}
+                    alt={`Banner ${index + 1}`}
+                    fill
+                    priority={index === 0}
+                    className={fitClass}
+                    sizes="(max-width: 1440px) 100vw, 1440px"
+                  />
+                </div>
+              );
+            })}
           </div>
 
           {/* 🔹 LEFT BUTTON */}
