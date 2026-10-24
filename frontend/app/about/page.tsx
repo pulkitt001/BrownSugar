@@ -6,9 +6,6 @@ export const metadata = {
   description: 'At Brownsugar, skincare isn’t just a product—it’s a commitment to honesty, science, and real results.',
 };
 
-
-
-
 export default function AboutUs() {
   return (
     <div className="bg-white min-h-screen text-black font-sans">
