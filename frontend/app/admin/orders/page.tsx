@@ -86,19 +86,12 @@ export default function OrdersManagement() {
                 body: JSON.stringify({ orderId: id, updates })
             });
 
-            if (res.ok) {
-                // Refresh data to obtain updated metadata
-                await fetchOrders();
-                return;
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || `Server responded with status ${res.status}`);
             }
 
-            // Fallback direct supabase
-            const { error } = await supabase
-                .from('orders')
-                .update(updates)
-                .eq('id', id);
-
-            if (error) throw error;
+            // Refresh data to obtain updated metadata
             await fetchOrders();
         } catch (error: any) {
             console.error('Error updating status:', error);

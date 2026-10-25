@@ -1,75 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/admin-auth';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()!;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
 const BLOG_IMAGE_BUCKET = 'blog_images';
-
-async function getAuthenticatedUser(request: Request) {
-  // Prefer the access token sent in the Authorization header (most reliable),
-  // and fall back to reading the session from cookies.
-  const authHeader = request.headers.get('authorization') || '';
-  const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
-    ? authHeader.slice(7).trim()
-    : '';
-
-  if (bearerToken) {
-    const tokenClient = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { persistSession: false },
-    });
-    const { data, error } = await tokenClient.auth.getUser(bearerToken);
-    if (!error && data.user) {
-      return data.user;
-    }
-  }
-
-  const cookieStore = await cookies();
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll() {
-        // No-op for API auth flow.
-      },
-    },
-  });
-
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) {
-    return null;
-  }
-
-  return data.user;
-}
-
-async function verifyAdminUser(request: Request) {
-  if (!supabaseServiceRoleKey) {
-    return null;
-  }
-
-  const user = await getAuthenticatedUser(request);
-  if (!user) {
-    return null;
-  }
-
-  const adminSupabase = createClient(supabaseUrl, supabaseServiceRoleKey);
-  const { data: profile, error } = await adminSupabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (error || !profile || profile.role !== 'admin') {
-    return null;
-  }
-
-  return user;
-}
 
 export async function POST(request: Request) {
   if (!supabaseServiceRoleKey) {
@@ -79,7 +15,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const adminUser = await verifyAdminUser(request);
+  const adminUser = await verifyAdminRequest(request);
   if (!adminUser) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

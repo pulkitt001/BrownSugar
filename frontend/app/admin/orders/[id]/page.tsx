@@ -128,18 +128,11 @@ export default function OrderDetails({ params }: { params: Promise<{ id: string 
                 body: JSON.stringify({ orderId, updates })
             });
 
-            if (res.ok) {
-                await fetchOrderDetails();
-                return;
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || `Server responded with status ${res.status}`);
             }
 
-            // Fallback to direct client Supabase if API returns error
-            const { error } = await supabase
-                .from('orders')
-                .update(updates)
-                .eq('id', orderId);
-
-            if (error) throw error;
             await fetchOrderDetails();
         } catch (error: any) {
             console.error('Error updating status:', error);

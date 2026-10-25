@@ -29,12 +29,35 @@ RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
+DECLARE
+  claim_role text;
 BEGIN
-  RETURN EXISTS (
-    SELECT 1
-    FROM public.profiles
-    WHERE id = auth.uid() AND role = 'admin'
-  );
+  -- Direct PostgreSQL system roles (service_role, postgres, supabase_admin)
+  IF current_user IN ('postgres', 'service_role', 'supabase_admin') THEN
+    RETURN TRUE;
+  END IF;
+
+  -- PostgREST JWT claim role = 'service_role' (used by Next.js server API)
+  BEGIN
+    claim_role := current_setting('request.jwt.claim.role', true);
+  EXCEPTION WHEN OTHERS THEN
+    claim_role := NULL;
+  END;
+
+  IF claim_role = 'service_role' OR auth.role() = 'service_role' THEN
+    RETURN TRUE;
+  END IF;
+
+  -- Authenticated end-user with 'admin' role in public.profiles
+  IF auth.uid() IS NOT NULL THEN
+    RETURN EXISTS (
+      SELECT 1
+      FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    );
+  END IF;
+
+  RETURN FALSE;
 END;
 $$;
 
@@ -86,6 +109,11 @@ USING (public.is_admin());
 -- 2. SECURE ORDERS: Prevent Fake Payment Marking & Status Tampering
 -- ------------------------------------------------------------------------------
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+
+-- Ensure cancellation tracking columns exist
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS cancelled_by TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS cancellation_reason TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ;
 
 -- Anti-tampering Trigger: Guarantees at database engine level that non-admins cannot
 -- modify critical financial and status columns (eliminates RLS infinite recursion)
