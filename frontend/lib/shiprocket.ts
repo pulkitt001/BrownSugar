@@ -59,8 +59,9 @@ export async function getPrimaryPickupLocation(token: string): Promise<string> {
       if (Array.isArray(addressList) && addressList.length > 0) {
         const primary = addressList.find((loc: any) => loc.is_primary_location === 1 || loc.is_primary === 1) || addressList[0];
         if (primary?.pickup_location) {
-          cachedPickupLocation = primary.pickup_location;
-          return cachedPickupLocation;
+          const location = String(primary.pickup_location);
+          cachedPickupLocation = location;
+          return location;
         }
       }
     }
