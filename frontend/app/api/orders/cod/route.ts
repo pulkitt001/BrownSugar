@@ -113,7 +113,8 @@ export async function POST(request: NextRequest) {
                 validation.items,
                 verifiedAmount,
                 verifiedShipping,
-                'COD'
+                'COD',
+                validation.discountAmount || 0
             );
 
             // If Shiprocket succeeded, save the IDs to Supabase

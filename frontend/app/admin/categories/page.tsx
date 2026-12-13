@@ -190,11 +190,10 @@ export default function CategoriesManagement() {
       {/* Notification Banner */}
       {message && (
         <div
-          className={`p-4 rounded-xl flex items-center gap-3 border ${
-            message.type === "success"
+          className={`p-4 rounded-xl flex items-center gap-3 border ${message.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-red-50 border-red-200 text-red-700"
-          }`}
+            }`}
         >
           {message.type === "success" ? (
             <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
@@ -247,7 +246,7 @@ export default function CategoriesManagement() {
               ) : (
                 filteredCategories.map((category) => {
                   const hasCustomCover = Boolean(category.image_url && String(category.image_url).trim());
-                  
+
                   // Resolve fallback thumbnail from mapped product if no custom cover
                   let displayImage = category.image_url ? String(category.image_url).trim().replace(/\\/g, "/") : "";
                   if (!displayImage && category.product_ids && category.product_ids.length > 0) {

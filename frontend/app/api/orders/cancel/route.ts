@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import Razorpay from 'razorpay';
 import { getAdminSupabase, restoreInventory } from '@/lib/order-validator';
+import { cancelShiprocketOrder } from '@/lib/shiprocket';
 
 export async function POST(request: NextRequest) {
   try {
@@ -80,6 +81,16 @@ export async function POST(request: NextRequest) {
         console.log(`[Cancel Order] Initiated Razorpay refund for payment ${order.razorpay_payment_id}`);
       } catch (refundError: any) {
         console.error('[Cancel Order] Non-fatal Razorpay refund error:', refundError?.message || refundError);
+      }
+    }
+
+    // 5b. Cancel in Shiprocket if shipment/order was already created
+    if (order.shiprocket_order_id) {
+      try {
+        await cancelShiprocketOrder(String(order.shiprocket_order_id));
+        console.log(`[Cancel Order] Cancelled Shiprocket order ${order.shiprocket_order_id}`);
+      } catch (shiprocketCancelErr) {
+        console.error('[Cancel Order] Non-fatal Shiprocket cancel error:', shiprocketCancelErr);
       }
     }
 

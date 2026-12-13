@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { createShiprocketOrder } from '@/lib/shiprocket';
+import { verifyAdminRequest } from '@/lib/admin-auth';
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,6 +10,11 @@ const supabaseAdmin = createClient(
 
 export async function POST(req: NextRequest) {
     try {
+        const adminUser = await verifyAdminRequest(req);
+        if (!adminUser) {
+            return NextResponse.json({ error: 'Unauthorized. Admin access required.' }, { status: 401 });
+        }
+
         const { orderId } = await req.json();
 
         if (!orderId) {
@@ -40,6 +46,7 @@ export async function POST(req: NextRequest) {
         const items = typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || []);
         const address = typeof order.shipping_address === 'string' ? JSON.parse(order.shipping_address) : (order.shipping_address || {});
         const paymentMethod = order.razorpay_payment_id === 'COD' ? 'COD' : 'Prepaid';
+        const discountAmount = address?.order_discounts?.discount_amount || 0;
 
         // 3. Create or retry order in Shiprocket
         const shiprocketResponse = await createShiprocketOrder(
@@ -49,7 +56,8 @@ export async function POST(req: NextRequest) {
             items,
             order.amount,
             0,
-            paymentMethod
+            paymentMethod,
+            discountAmount
         );
 
         if (!shiprocketResponse || !shiprocketResponse.order_id) {
@@ -85,4 +93,3 @@ export async function POST(req: NextRequest) {
         }, { status: 500 });
     }
 }
-

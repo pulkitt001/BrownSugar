@@ -43,7 +43,9 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Invalid signature - Keys mismatched or corrupt' }, { status: 400 });
         }
 
-        // 2. Identify Authenticated User from session
+        const adminSupabase = getAdminSupabase();
+
+        // 2. Identify Authenticated User from session with DB fallback
         const cookieStore = await cookies();
         const userClient = createServerClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -68,12 +70,6 @@ export async function POST(request: NextRequest) {
 
         const { data: { user } } = await userClient.auth.getUser();
 
-        if (!user) {
-            return NextResponse.json({ error: 'User must be logged in to save order' }, { status: 401 });
-        }
-
-        const adminSupabase = getAdminSupabase();
-
         // 3. Check if an order already exists for this razorpay_order_id
         const { data: existingOrders } = await adminSupabase
             .from('orders')
@@ -82,7 +78,16 @@ export async function POST(request: NextRequest) {
 
         const existingOrder = existingOrders && existingOrders.length > 0 ? existingOrders[0] : null;
 
+        // Resilient user recovery: If mobile bank redirect dropped session cookies, recover user_id from pre-saved order
+        const effectiveUserId = user?.id || existingOrder?.user_id;
+
+        if (!effectiveUserId) {
+            console.error("[Razorpay Verify] No active session and no pre-saved order found for:", razorpay_order_id);
+            return NextResponse.json({ error: 'User session expired or not found' }, { status: 401 });
+        }
+
         let orderData;
+        let discountAmount = 0;
 
         if (existingOrder) {
             // Update the pending order to paid using admin client (bypasses RLS issues)
@@ -101,10 +106,20 @@ export async function POST(request: NextRequest) {
                 return NextResponse.json({ error: error.message }, { status: 500 });
             }
             orderData = data[0];
+
+            // Extract discount amount if recorded
+            try {
+                const addr = typeof orderData.shipping_address === 'string'
+                    ? JSON.parse(orderData.shipping_address)
+                    : orderData.shipping_address;
+                discountAmount = addr?.order_discounts?.discount_amount || 0;
+            } catch { }
         } else {
             // Save from scratch if pre-save missed it
             console.log(`[Razorpay Verify] No pending order found. Inserting new paid order.`);
             const validation = await validateAndCalculateOrder(items, coupon_code);
+            discountAmount = validation.discountAmount || 0;
+
             const discountMeta = {
                 subtotal: validation.subtotal,
                 discount_amount: validation.discountAmount,
@@ -128,7 +143,7 @@ export async function POST(request: NextRequest) {
             const { data, error } = await adminSupabase
                 .from('orders')
                 .insert([{
-                    user_id: user.id,
+                    user_id: effectiveUserId,
                     amount: validation.valid ? validation.finalTotal : amount,
                     currency: currency || 'INR',
                     status: 'paid',
@@ -153,19 +168,20 @@ export async function POST(request: NextRequest) {
         // 5. Try Shiprocket Sync
         try {
             const { data: profile } = await adminSupabase
-              .from('profiles')
-              .select('*')
-              .eq('id', user.id)
-              .single();
+                .from('profiles')
+                .select('*')
+                .eq('id', effectiveUserId)
+                .maybeSingle();
 
             const shiprocketResponse = await createShiprocketOrder(
-              orderData.id,
-              profile,
-              shipping_address || orderData.shipping_address,
-              orderItemsToDeduct,
-              orderData.amount || amount,
-              shipping_charges || 0,
-              'Prepaid'
+                orderData.id,
+                profile,
+                shipping_address || orderData.shipping_address,
+                orderItemsToDeduct,
+                orderData.amount || amount,
+                shipping_charges || 0,
+                'Prepaid',
+                discountAmount
             );
 
             // If Shiprocket succeeded, save the IDs to Supabase
@@ -189,4 +205,3 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
     }
 }
-
