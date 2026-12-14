@@ -42,8 +42,8 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'User must be logged in to save order' }, { status: 401 });
         }
 
-        // 2. Validate items, recalculate verified amount, and check stock
-        const validation = await validateAndCalculateOrder(items, coupon_code);
+        // 2. Validate items, recalculate verified amount, check stock & first-order coupon eligibility
+        const validation = await validateAndCalculateOrder(items, coupon_code, user.id);
         if (!validation.valid) {
             return NextResponse.json({ error: validation.error || 'Cart validation failed' }, { status: 400 });
         }
@@ -113,7 +113,8 @@ export async function POST(request: NextRequest) {
                 validation.items,
                 verifiedAmount,
                 verifiedShipping,
-                'COD'
+                'COD',
+                validation.discountAmount || 0
             );
 
             // If Shiprocket succeeded, save the IDs to Supabase

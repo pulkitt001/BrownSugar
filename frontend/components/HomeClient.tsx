@@ -3,8 +3,17 @@ import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
+import type { Banner } from "@/lib/banners";
 
-export default function HomeClient({ initialProducts, initialCategories }: { initialProducts: any[], initialCategories: any[] }) {
+export default function HomeClient({
+  initialProducts,
+  initialCategories,
+  initialBanners = [],
+}: {
+  initialProducts: any[];
+  initialCategories: any[];
+  initialBanners?: Banner[];
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -116,7 +125,7 @@ export default function HomeClient({ initialProducts, initialCategories }: { ini
 
   return (
     <>
-      <HeroSlider />
+      <HeroSlider initialBanners={initialBanners} />
 
       <section id="best-sellers" className="relative py-16 px-4 md:px-10 max-w-[1440px] mx-auto scroll-mt-28">
         <div className="mb-10 text-center">

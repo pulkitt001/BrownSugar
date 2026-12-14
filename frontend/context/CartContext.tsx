@@ -46,7 +46,7 @@ interface CartContextType {
   nextTier: NextTierInfo | null;
   shippingCharge: number;
   finalTotal: number;
-  applyCoupon: (code: string) => { success: boolean; message: string };
+  applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
   removeCoupon: () => void;
   clearCouponError: () => void;
   appliedCouponCode: string | null;
@@ -426,7 +426,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   }, [cartItems, subtotal, discounts, appliedCouponCode, isInitialized, isDiscountsLoaded]);
 
   // Apply Coupon Code
-  const applyCoupon = (code: string) => {
+  const applyCoupon = async (code: string): Promise<{ success: boolean; message: string }> => {
     const cleaned = code.trim().toUpperCase();
     if (!cleaned) {
       setCouponError('Please enter a coupon code.');
@@ -453,6 +453,26 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
       const msg = `Code "${cleaned}" requires a minimum purchase of ₹${found.min_purchase_amount}.`;
       setCouponError(msg);
       return { success: false, message: msg };
+    }
+
+    // Check first-order eligibility on server before applying
+    if (found.first_order_only) {
+      try {
+        const res = await fetch(`/api/discounts/check-eligibility?code=${encodeURIComponent(cleaned)}`, {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        const json = await res.json();
+        if (!res.ok || !json.eligible) {
+          const msg = json.message || `Coupon "${cleaned}" is valid only for your first order.`;
+          setCouponError(msg);
+          return { success: false, message: msg };
+        }
+      } catch {
+        const msg = 'Unable to verify coupon eligibility right now. Please try again.';
+        setCouponError(msg);
+        return { success: false, message: msg };
+      }
     }
 
     setAppliedCouponCode(cleaned);
@@ -531,7 +551,7 @@ const defaultCartContext: CartContextType = {
   nextTier: null,
   shippingCharge: 0,
   finalTotal: 0,
-  applyCoupon: () => ({ success: false, message: 'Cart not initialized' }),
+  applyCoupon: async () => ({ success: false, message: 'Cart not initialized' }),
   removeCoupon: () => {},
   clearCouponError: () => {},
   appliedCouponCode: null,

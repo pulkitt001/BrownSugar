@@ -69,6 +69,7 @@ export default function DiscountsManagementPage() {
     min_purchase_amount: '0',
     applies_to: 'all' as 'all' | 'specific',
     coupon_code: '',
+    first_order_only: false,
     display_type: 'both' as 'percentage' | 'rupee' | 'both',
     is_active: true,
   });
@@ -134,6 +135,7 @@ export default function DiscountsManagementPage() {
       min_purchase_amount: '0',
       applies_to: 'all',
       coupon_code: '',
+      first_order_only: false,
       display_type: 'both',
       is_active: true,
     });
@@ -153,6 +155,7 @@ export default function DiscountsManagementPage() {
       min_purchase_amount: String(rule.min_purchase_amount || 0),
       applies_to: rule.applies_to,
       coupon_code: rule.coupon_code || '',
+      first_order_only: Boolean(rule.first_order_only),
       display_type: rule.display_type || 'both',
       is_active: Boolean(rule.is_active),
     });
@@ -243,6 +246,7 @@ export default function DiscountsManagementPage() {
         applies_to: formData.applies_to,
         product_ids: formData.applies_to === 'specific' ? selectedProductIds : [],
         coupon_code: formData.coupon_code.trim() ? formData.coupon_code.trim().toUpperCase() : null,
+        first_order_only: Boolean(formData.first_order_only),
         display_type: formData.display_type,
         is_active: formData.is_active,
       };
@@ -446,7 +450,7 @@ NOTIFY pgrst, 'reload schema';`;
                               {rule.description}
                             </p>
                           )}
-                          <div className="flex items-center gap-1.5 mt-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                             {isCoupon ? (
                               <span className="text-[10px] font-mono font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200">
                                 CODE: {rule.coupon_code}
@@ -454,6 +458,11 @@ NOTIFY pgrst, 'reload schema';`;
                             ) : (
                               <span className="text-[10px] font-bold bg-amber-50 text-amber-900 px-2 py-0.5 rounded border border-amber-200">
                                 Automatic Cart Tier
+                              </span>
+                            )}
+                            {rule.first_order_only && (
+                              <span className="text-[10px] font-bold bg-purple-50 text-purple-700 px-2 py-0.5 rounded border border-purple-200">
+                                New Users Only
                               </span>
                             )}
                           </div>
@@ -739,19 +748,40 @@ NOTIFY pgrst, 'reload schema';`;
                 </div>
 
                 {formData.coupon_code !== '' && (
-                  <div className="pt-2">
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Coupon Code
+                  <div className="pt-2 space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Coupon Code
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.coupon_code}
+                        onChange={(e) =>
+                          setFormData({ ...formData, coupon_code: e.target.value.toUpperCase() })
+                        }
+                        placeholder="e.g. WELCOME10"
+                        className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-lg text-xs font-mono font-bold tracking-wider text-gray-900 focus:outline-none focus:ring-1 focus:ring-amber-900"
+                      />
+                    </div>
+
+                    <label className="flex items-start gap-2.5 p-3 bg-purple-50 border border-purple-200 rounded-lg cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.first_order_only}
+                        onChange={(e) =>
+                          setFormData({ ...formData, first_order_only: e.target.checked })
+                        }
+                        className="mt-0.5 rounded border-purple-300 text-purple-700 focus:ring-purple-500"
+                      />
+                      <div>
+                        <span className="block text-xs font-bold text-purple-900">
+                          First-time / New users only
+                        </span>
+                        <span className="block text-[11px] text-purple-700 mt-0.5">
+                          Only logged-in customers with no previous confirmed or COD orders can use this coupon.
+                        </span>
+                      </div>
                     </label>
-                    <input
-                      type="text"
-                      value={formData.coupon_code}
-                      onChange={(e) =>
-                        setFormData({ ...formData, coupon_code: e.target.value.toUpperCase() })
-                      }
-                      placeholder="e.g. GLOW20"
-                      className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-lg text-xs font-mono font-bold tracking-wider text-gray-900 focus:outline-none focus:ring-1 focus:ring-amber-900"
-                    />
                   </div>
                 )}
               </div>

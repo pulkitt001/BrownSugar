@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { DEFAULT_DISCOUNT_TIERS } from '@/app/api/discounts/route';
+import { DEFAULT_DISCOUNT_TIERS, invalidatePublicDiscountsCache } from '@/app/api/discounts/route';
 import { verifyAdminRequest } from '@/lib/admin-auth';
 import { createAdminClient } from '@/lib/supabase';
 
@@ -82,6 +82,7 @@ export async function POST(request: Request) {
       applies_to = 'all',
       product_ids = [],
       coupon_code = null,
+      first_order_only = false,
       is_active = true,
       display_type = 'both',
       priority = 0,
@@ -111,6 +112,7 @@ export async function POST(request: Request) {
       applies_to,
       product_ids: Array.isArray(product_ids) ? product_ids : [],
       coupon_code: coupon_code ? String(coupon_code).trim().toUpperCase() : null,
+      first_order_only: Boolean(first_order_only),
       is_active: Boolean(is_active),
       display_type,
       priority: parseInt(priority) || 0,
@@ -129,6 +131,7 @@ export async function POST(request: Request) {
     }
 
     cachedDiscounts = null; // Invalidate cache
+    invalidatePublicDiscountsCache();
     return NextResponse.json({ success: true, discount: data }, { status: 201 });
   } catch (err: any) {
     console.error('[admin/discounts] POST exception:', err);
@@ -172,6 +175,10 @@ export async function PUT(request: Request) {
         : null;
     }
 
+    if (updateFields.first_order_only !== undefined) {
+      updateFields.first_order_only = Boolean(updateFields.first_order_only);
+    }
+
     updateFields.updated_at = new Date().toISOString();
 
     const adminSupabase = createAdminClient();
@@ -189,6 +196,7 @@ export async function PUT(request: Request) {
     }
 
     cachedDiscounts = null; // Invalidate cache
+    invalidatePublicDiscountsCache();
     return NextResponse.json({ success: true, discount: data });
   } catch (err: any) {
     console.error('[admin/discounts] PUT exception:', err);
@@ -224,6 +232,7 @@ export async function DELETE(request: Request) {
     }
 
     cachedDiscounts = null; // Invalidate cache
+    invalidatePublicDiscountsCache();
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error('[admin/discounts] DELETE exception:', err);

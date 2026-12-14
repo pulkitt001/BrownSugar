@@ -14,8 +14,25 @@ export async function POST(request: NextRequest) {
         const body = await request.json();
         const { currency, items, shipping_address, coupon_code } = body;
 
-        // 1. Recalculate price from DB and check stock (prevents ₹1 price tampering and overselling)
-        const validation = await validateAndCalculateOrder(items, coupon_code);
+        // 1. Identify user (used for pre-saving pending order & first-order coupon eligibility)
+        const cookieStore = await cookies();
+        const supabase = createServerClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+            {
+                cookies: {
+                    getAll() { return cookieStore.getAll() },
+                    setAll(cookiesToSet) {
+                        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } catch {}
+                    },
+                },
+            }
+        );
+
+        const { data: { user } } = await supabase.auth.getUser();
+
+        // 2. Recalculate price from DB, check stock & first-order coupon eligibility
+        const validation = await validateAndCalculateOrder(items, coupon_code, user?.id);
         if (!validation.valid) {
             return NextResponse.json(
                 { error: validation.error || 'Cart validation failed' },
@@ -25,7 +42,7 @@ export async function POST(request: NextRequest) {
 
         const verifiedAmount = validation.finalTotal;
 
-        // 2. Razorpay amount strictly in integer paise
+        // 3. Razorpay amount strictly in integer paise
         const options = {
             amount: Math.round(verifiedAmount * 100),
             currency: currency || 'INR',
@@ -34,24 +51,8 @@ export async function POST(request: NextRequest) {
 
         const razorpayOrder = await razorpay.orders.create(options);
 
-        // 3. Pre-save order as PENDING using admin client so it is never dropped by RLS
+        // 4. Pre-save order as PENDING using admin client so it is never dropped by RLS
         try {
-            const cookieStore = await cookies();
-            const supabase = createServerClient(
-                process.env.NEXT_PUBLIC_SUPABASE_URL!,
-                process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-                {
-                    cookies: {
-                        getAll() { return cookieStore.getAll() },
-                        setAll(cookiesToSet) {
-                            try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } catch {}
-                        },
-                    },
-                }
-            );
-
-            const { data: { user } } = await supabase.auth.getUser();
-
             if (user) {
                 const adminSupabase = getAdminSupabase();
 

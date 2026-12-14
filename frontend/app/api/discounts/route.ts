@@ -13,6 +13,7 @@ export interface DiscountRule {
   applies_to: 'all' | 'specific';
   product_ids: string[];
   coupon_code?: string | null;
+  first_order_only?: boolean;
   is_active: boolean;
   display_type: 'percentage' | 'rupee' | 'both';
   priority?: number;
@@ -67,6 +68,10 @@ export const DEFAULT_DISCOUNT_TIERS: DiscountRule[] = [
 let cachedDiscounts: { data: DiscountRule[]; timestamp: number } | null = null;
 const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
+export function invalidatePublicDiscountsCache() {
+  cachedDiscounts = null;
+}
+
 // 🔹 GET: Active discounts for storefront
 export async function GET() {
   const now = Date.now();
@@ -111,6 +116,7 @@ export async function GET() {
       applies_to: d.applies_to,
       product_ids: Array.isArray(d.product_ids) ? d.product_ids : [],
       coupon_code: d.coupon_code ? String(d.coupon_code).trim().toUpperCase() : null,
+      first_order_only: Boolean(d.first_order_only),
       is_active: Boolean(d.is_active),
       display_type: d.display_type || 'both',
       priority: d.priority || 0,

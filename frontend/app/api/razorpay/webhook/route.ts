@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
         }
 
         if (!signature) {
-             return NextResponse.json({ error: 'Missing Signature' }, { status: 400 });
+            return NextResponse.json({ error: 'Missing Signature' }, { status: 400 });
         }
 
         // Validate signature using constant-time comparison
@@ -48,8 +48,8 @@ export async function POST(req: NextRequest) {
                 const orderEntity = event.payload?.order?.entity;
                 if (!orderEntity) return NextResponse.json({ success: true });
                 razorpay_order_id = orderEntity.id;
-            } 
-            
+            }
+
             if (event.event === 'payment.captured') {
                 const paymentEntity = event.payload?.payment?.entity;
                 if (!paymentEntity) return NextResponse.json({ success: true });
@@ -58,18 +58,18 @@ export async function POST(req: NextRequest) {
             }
 
             if (razorpay_order_id) {
-                 console.log(`[Razorpay Webhook] Received ${event.event} for order ${razorpay_order_id}`);
-                 
-                 // Fetch the order to check if it was still pending
-                 const { data: existingOrder } = await supabaseAdmin
+                console.log(`[Razorpay Webhook] Received ${event.event} for order ${razorpay_order_id}`);
+
+                // Fetch the order to check if it was still pending
+                const { data: existingOrder } = await supabaseAdmin
                     .from('orders')
                     .select('*')
                     .eq('razorpay_order_id', razorpay_order_id)
                     .maybeSingle();
 
-                 if (existingOrder && existingOrder.status === 'pending') {
-                     // 1. Update order status to paid
-                     await supabaseAdmin
+                if (existingOrder && existingOrder.status === 'pending') {
+                    // 1. Update order status to paid
+                    await supabaseAdmin
                         .from('orders')
                         .update({
                             status: 'paid',
@@ -77,44 +77,53 @@ export async function POST(req: NextRequest) {
                         })
                         .eq('id', existingOrder.id);
 
-                     // 2. Deduct inventory stock if verify was bypassed
-                     if (Array.isArray(existingOrder.items)) {
-                         await deductInventory(existingOrder.items);
-                     }
+                    // 2. Deduct inventory stock if verify was bypassed
+                    if (Array.isArray(existingOrder.items)) {
+                        await deductInventory(existingOrder.items);
+                    }
 
-                     // 3. Sync to Shiprocket if not yet synced
-                     if (!existingOrder.shiprocket_order_id && existingOrder.shipping_address) {
-                         try {
-                             const { data: profile } = await supabaseAdmin
+                    // 3. Sync to Shiprocket if not yet synced
+                    if (!existingOrder.shiprocket_order_id && existingOrder.shipping_address) {
+                        try {
+                            const { data: profile } = await supabaseAdmin
                                 .from('profiles')
                                 .select('*')
                                 .eq('id', existingOrder.user_id)
                                 .maybeSingle();
 
-                             const shiprocketResponse = await createShiprocketOrder(
+                            let discountAmount = 0;
+                            try {
+                                const addr = typeof existingOrder.shipping_address === 'string'
+                                    ? JSON.parse(existingOrder.shipping_address)
+                                    : existingOrder.shipping_address;
+                                discountAmount = addr?.order_discounts?.discount_amount || 0;
+                            } catch { }
+
+                            const shiprocketResponse = await createShiprocketOrder(
                                 existingOrder.id,
                                 profile,
                                 existingOrder.shipping_address,
                                 existingOrder.items || [],
                                 existingOrder.amount,
                                 0,
-                                'Prepaid'
-                             );
+                                'Prepaid',
+                                discountAmount
+                            );
 
-                             if (shiprocketResponse?.order_id) {
-                                 await supabaseAdmin
+                            if (shiprocketResponse?.order_id) {
+                                await supabaseAdmin
                                     .from('orders')
                                     .update({
                                         shiprocket_order_id: String(shiprocketResponse.order_id),
                                         shiprocket_shipment_id: String(shiprocketResponse.shipment_id)
                                     })
                                     .eq('id', existingOrder.id);
-                             }
-                         } catch (shipErr) {
-                             console.error('[Razorpay Webhook] Shiprocket fallback sync error:', shipErr);
-                         }
-                     }
-                 }
+                            }
+                        } catch (shipErr) {
+                            console.error('[Razorpay Webhook] Shiprocket fallback sync error:', shipErr);
+                        }
+                    }
+                }
             }
         }
 
@@ -125,4 +134,3 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Webhook Error' }, { status: 500 });
     }
 }
-

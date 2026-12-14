@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { getActiveBanners } from "@/lib/banners";
 import HomeClient from "@/components/HomeClient";
 import { products as fallbackProducts } from "@/data/products";
 import { Metadata } from "next";
@@ -76,5 +77,14 @@ export default async function Home() {
     });
   }
 
-  return <HomeClient initialProducts={products} initialCategories={categories} />;
+  // Fetch active banners server-side (in-memory cached, invalidated instantly on admin mutations)
+  const banners = await getActiveBanners();
+
+  return (
+    <HomeClient
+      initialProducts={products}
+      initialCategories={categories}
+      initialBanners={banners}
+    />
+  );
 }
