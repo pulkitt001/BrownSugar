@@ -95,10 +95,10 @@ export default function CartPage() {
   const grandTotal = finalTotal;
   const isCouponApplied = Boolean(appliedCouponCode && couponDiscount);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponInput.trim()) return;
-    const res = applyCoupon(couponInput);
+    const res = await applyCoupon(couponInput);
     if (res.success) {
       setCouponSuccess(res.message);
       setCouponInput('');

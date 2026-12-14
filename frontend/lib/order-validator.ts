@@ -30,12 +30,67 @@ export interface ValidationResult {
 }
 
 /**
+ * Checks whether a user is eligible for a "first-order only" coupon.
+ * Counts paid/fulfilled orders AND non-cancelled COD orders.
+ * Ignores abandoned Razorpay "pending" orders so users who closed the payment modal aren't blocked.
+ */
+export async function checkFirstOrderEligibility(
+  userId?: string | null
+): Promise<{ eligible: boolean; reason?: string }> {
+  if (!userId) {
+    return {
+      eligible: false,
+      reason: 'Please log in to use this new-user coupon.',
+    };
+  }
+
+  const supabase = getAdminSupabase();
+  const { data: priorOrders, error } = await supabase
+    .from('orders')
+    .select('id, status, razorpay_payment_id')
+    .eq('user_id', userId)
+    .neq('status', 'cancelled')
+    .neq('status', 'failed');
+
+  if (error) {
+    console.error('[order-validator] Failed to check first-order eligibility:', error);
+    return {
+      eligible: false,
+      reason: 'Unable to verify coupon eligibility right now. Please try again.',
+    };
+  }
+
+  const hasPreviousValidOrder = (priorOrders || []).some((order: any) => {
+    const status = String(order.status || '').toLowerCase();
+    const isCod = String(order.razorpay_payment_id || '').toUpperCase() === 'COD';
+    // Count confirmed/fulfilled orders OR non-cancelled COD orders
+    if (status === 'paid' || status === 'processing' || status === 'shipped' || status === 'delivered') {
+      return true;
+    }
+    if (isCod && status !== 'cancelled' && status !== 'failed') {
+      return true;
+    }
+    return false;
+  });
+
+  if (hasPreviousValidOrder) {
+    return {
+      eligible: false,
+      reason: 'This coupon is valid only for your first order.',
+    };
+  }
+
+  return { eligible: true };
+}
+
+/**
  * Validates product prices against the database, checks stock availability,
  * and recalculates legitimate discounts and shipping charges.
  */
 export async function validateAndCalculateOrder(
   rawItems: any[],
-  clientCouponCode?: string | null
+  clientCouponCode?: string | null,
+  userId?: string | null
 ): Promise<ValidationResult> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     return {
@@ -169,6 +224,7 @@ export async function validateAndCalculateOrder(
         applies_to: d.applies_to,
         product_ids: Array.isArray(d.product_ids) ? d.product_ids : [],
         coupon_code: d.coupon_code ? String(d.coupon_code).trim().toUpperCase() : null,
+        first_order_only: Boolean(d.first_order_only),
         is_active: Boolean(d.is_active),
         display_type: d.display_type || 'both',
         priority: d.priority || 0,
@@ -256,16 +312,27 @@ export async function validateAndCalculateOrder(
     );
 
     if (matchingCoupon) {
-      const eligible = getEligibleSubtotal(matchingCoupon);
-      if (eligible >= matchingCoupon.min_purchase_amount) {
-        const savings = calculateSavings(matchingCoupon, eligible);
-        if (savings > 0) {
-          validCouponCode = matchingCoupon.coupon_code || cleanedCoupon;
-          appliedDiscounts.push({
-            rule: matchingCoupon,
-            amount: savings,
-            type: 'coupon',
-          });
+      let isCouponAllowed = true;
+
+      if (matchingCoupon.first_order_only) {
+        const eligibility = await checkFirstOrderEligibility(userId);
+        if (!eligibility.eligible) {
+          isCouponAllowed = false;
+        }
+      }
+
+      if (isCouponAllowed) {
+        const eligible = getEligibleSubtotal(matchingCoupon);
+        if (eligible >= matchingCoupon.min_purchase_amount) {
+          const savings = calculateSavings(matchingCoupon, eligible);
+          if (savings > 0) {
+            validCouponCode = matchingCoupon.coupon_code || cleanedCoupon;
+            appliedDiscounts.push({
+              rule: matchingCoupon,
+              amount: savings,
+              type: 'coupon',
+            });
+          }
         }
       }
     }

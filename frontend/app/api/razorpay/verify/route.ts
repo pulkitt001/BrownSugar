@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
         } else {
             // Save from scratch if pre-save missed it
             console.log(`[Razorpay Verify] No pending order found. Inserting new paid order.`);
-            const validation = await validateAndCalculateOrder(items, coupon_code);
+            const validation = await validateAndCalculateOrder(items, coupon_code, effectiveUserId);
             discountAmount = validation.discountAmount || 0;
 
             const discountMeta = {

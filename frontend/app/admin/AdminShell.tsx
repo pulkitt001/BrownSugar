@@ -17,7 +17,8 @@ import {
     Eye,
     MessageSquare,
     Layers,
-    Tag
+    Tag,
+    Image as ImageIcon
 } from 'lucide-react';
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
@@ -31,6 +32,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
     const navItems = [
         { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+        { name: 'Banners', href: '/admin/banners', icon: ImageIcon },
         { name: 'Products', href: '/admin/products', icon: ShoppingBag },
         { name: 'Categories', href: '/admin/categories', icon: Layers },
         { name: 'Discounts', href: '/admin/discounts', icon: Tag },
